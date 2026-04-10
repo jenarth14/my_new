@@ -11,7 +11,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 20
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -24,22 +24,23 @@ jobs:
 
       - name: Build APK
         run: |
-          # 1. Create a fake project structure so Capacitor doesn't crash
+          # 1. Create project metadata so the server doesn't crash
           echo '{"name": "studio-omni", "version": "1.0.0"}' > package.json
-          
-          # 2. Install only the necessary bridge tools
           npm install @capacitor/core @capacitor/cli @capacitor/android
           
-          # 3. Initialize Capacitor for a single-file project
-          npx cap init "Studio Omni" com.omni.studio --web-dir .
+          # 2. FIX: Create a 'www' folder and move your file into it
+          # This fixes the "." is not valid error from your last screenshot
+          mkdir www
+          cp index.html www/
           
-          # 4. Create the Android project shell
+          # 3. Initialize Capacitor pointing to that 'www' folder
+          npx cap init "Studio Omni" com.omni.studio --web-dir www
+          
+          # 4. Create the Android shell and sync the files
           npx cap add android
-          
-          # 5. Sync your index.html into the app
           npx cap copy android
           
-          # 6. Build the final APK file
+          # 5. Compile the final APK
           cd android && ./gradlew assembleDebug
 
       - name: Upload Finished APK
