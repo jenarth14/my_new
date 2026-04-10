@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Studio Omni Pro v2</title>
+<!-- Tone.js — Audio scheduling engine -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+<style>
+/* ============================================================
+   DESIGN TOKENS — Dark Industrial Studio Aesthetic
+   Jet Black / Charcoal / Neon Cyan accent system
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow+Condensed:wght@300;400;600;700;900&family=Barlow:wght@300;400;500&display=swap');
+:root{
+  --bg-void:#080a0c;--bg-deep:#0e1014;--bg-base:#14171c;--bg-raised:#1a1e25;
+  --bg-surface:#20252e;--bg-hover:#272d38;
+  --border-subtle:#1e2330;--border-mid:#2a3142;--border-bright:#3a4560;
+  --accent-cyan:#00e5ff;--accent-green:#00ff88;--accent-amber:#ffb300;
+  --accent-red:#ff3b3b;--accent-purple:#b47dff;--accent-pink:#ff6eb4;
+  --text-primary:#e8eaf0;--text-secondary:#8892a4;--text-muted:#4a5568;
+  --font-display:'Barlow Condensed',sans-serif;
+  --font-ui:'Barlow',sans-serif;
+  --font-mono:'Space Mono',monospace;
+  --r-sm:4px;--r-md:6px;--r-lg:10px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg-void);color:var(--text-primary);font-family:var(--font-ui);font-size:14px;height:100%;overflow:hidden;user-select:none}
+
+/* ============================================================
+   VIEW SYSTEM — each page is a full-screen flex container
+   ============================================================ */
+.view{display:none;flex-direction:column;height:100vh;width:100vw;overflow:hidden}
+.view.active{display:flex}
+
+/* ============================================================
+   GLOBAL HEADER
+   ============================================================ */
+.app-header{display:flex;align-items:center;gap:16px;height:44px;padding:0 16px;background:var(--bg-deep);border-bottom:1px solid var(--border-subtle);flex-shrink:0;z-index:100}
+.app-logo{font-family:var(--font-display);font-size:20px;font-weight:700;letter-spacing:.08em;color:var(--accent-cyan)}
+.app-logo span{color:var(--text-secondary);font-weight:300}
+.header-nav{display:flex;gap:2px;margin-left:8px}
+.nav-btn{background:none;border:none;color:var(--text-secondary);font-family:var(--font-display);font-size:12px;font-weight:600;letter-spacing:.1em;padding:6px 12px;border-radius:var(--r-sm);cursor:pointer;transition:all .15s;text-transform:uppercase}
+.nav-btn:hover{background:var(--bg-hover);color:var(--text-primary)}
+.nav-btn.active{background:var(--bg-raised);color:var(--accent-cyan)}
+.header-spacer{flex:1}
+.header-tag{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);letter-spacing:.05em}
+.header-user{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary)}
+.header-avatar{width:28px;height:28px;border-radius:50%;background:var(--accent-cyan);color:var(--bg-void);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-size:14px;font-weight:700}
+
+/* ============================================================
+   LOGIN VIEW
+   ============================================================ */
+#view-login{
+  background:var(--bg-void);
+  align-items:center;justify-content:center;
+  background-image:
+    radial-gradient(circle at 15% 40%,rgba(0,229,255,.07) 0%,transparent 45%),
+    radial-gradient(circle at 85% 60%,rgba(180,125,255,.05) 0%,transparent 40%),
+    radial-gradient(circle at 50% 10%,rgba(0,255,136,.03) 0%,transparent 30%);
+}
+.login-wrap{width:420px;max-width:95vw}
+.login-brand{text-align:center;margin-bottom:40px}
+.login-brand-logo{font-family:var(--font-display);font-size:52px;font-weight:900;letter-spacing:-.01em;color:var(--text-primary);line-height:1}
+.login-brand-logo em{color:var(--accent-cyan);font-style:normal}
+.login-brand-sub{font-family:var(--font-mono);font-size:10px;letter-spacing:.2em;color:var(--text-muted);text-transform:uppercase;margin-top:6px}
+.login-card{background:var(--bg-raised);border:1px solid var(--border-mid);border-radius:var(--r-lg);padding:36px;position:relative;overflow:hidden}
+.login-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--accent-cyan),var(--accent-purple),var(--accent-green))}
+.login-title{font-family:var(--font-display);font-size:24px;font-weight:700;color:var(--text-primary);margin-bottom:4px}
+.login-sub{font-size:12px;color:var(--text-muted);margin-bottom:28px}
+.form-group{margin-bottom:18px}
+.form-label{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;display:block}
+.form-input{width:100%;background:var(--bg-surface);border:1px solid var(--border-mid);color:var(--text-primary);font-family:var(--font-ui);font-size:14px;padding:10px 14px;border-radius:var(--r-md);outline:none;transition:all .2s}
+.form-input:focus{border-color:var(--accent-cyan);background:var(--bg-hover)}
+.form-input.err{border-color:var(--accent-red)}
+.login-err{font-size:12px;color:var(--accent-red);margin-top:6px;display:none}
+.login-err.show{display:block}
+.login-btn{width:100%;background:var(--accent-cyan);color:var(--bg-void);border:none;border-radius:var(--r-md);font-family:var(--font-display);font-size:16px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:12px;cursor:pointer;transition:all .15s;margin-top:8px}
+.login-btn:hover{background:#33eaff;transform:translateY(-1px)}
+.login-btn:active{transform:translateY(0)}
+.login-hint{text-align:center;margin-top:20px;font-size:11px;color:var(--text-muted);font-family:var(--font-mono)}
+/* Animated background notes for login */
+.login-float{position:fixed;pointer-events:none;font-size:24px;opacity:.06;animation:lfloat linear infinite}
+@keyframes lfloat{0%{transform:translateY(110vh) rotate(0deg)}100%{transform:translateY(-20vh) rotate(360deg)}}
+
+/* ============================================================
+   DASHBOARD — with animated background
+   ============================================================ */
+#view-dashboard{
+  background:var(--bg-void);align-items:center;justify-content:center;
+  background-image:
+    radial-gradient(circle at 20% 50%,rgba(0,229,255,.04) 0%,transparent 50%),
+    radial-gradient(circle at 80% 20%,rgba(180,125,255,.03) 0%,transparent 40%);
+  position:relative;overflow:hidden;
+}
+/* Floating instrument nodes on dashboard */
+.db-node{position:absolute;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px;opacity:.18;animation:dbn linear infinite}
+.db-node-ico{font-size:28px}
+.db-node-ring{width:50px;height:50px;border-radius:50%;border:1px solid var(--accent-cyan);animation:dbnr 3s ease-in-out infinite}
+@keyframes dbn{0%{transform:translateY(0) scale(1)}50%{transform:translateY(-18px) scale(1.05)}100%{transform:translateY(0) scale(1)}}
+@keyframes dbnr{0%,100%{transform:scale(1);opacity:.4}50%{transform:scale(1.15);opacity:.8}}
+/* Waveform SVG decoration */
+.db-wave{position:absolute;pointer-events:none;opacity:.06}
+
+.db-content{text-align:center;max-width:800px;padding:40px 24px;position:relative;z-index:1}
+.db-eyebrow{font-family:var(--font-mono);font-size:11px;letter-spacing:.2em;color:var(--accent-cyan);text-transform:uppercase;margin-bottom:16px}
+.db-title{font-family:var(--font-display);font-size:64px;font-weight:900;line-height:1;color:var(--text-primary);margin-bottom:6px}
+.db-title em{color:var(--accent-cyan);font-style:normal}
+.db-sub{font-size:15px;color:var(--text-secondary);font-weight:300;margin-bottom:48px;letter-spacing:.02em}
+.db-stats{display:flex;justify-content:center;gap:32px;margin-bottom:48px}
+.db-stat{text-align:center}
+.db-stat-num{font-family:var(--font-mono);font-size:28px;font-weight:700;color:var(--accent-cyan)}
+.db-stat-lbl{font-size:11px;color:var(--text-muted);letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+.mod-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mod-card{background:var(--bg-raised);border:1px solid var(--border-mid);border-radius:var(--r-lg);padding:32px 28px;cursor:pointer;transition:all .2s;text-align:left;position:relative;overflow:hidden}
+.mod-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--border-bright);transition:background .2s}
+.mod-card:hover{border-color:var(--border-bright);background:var(--bg-surface);transform:translateY(-2px)}
+.mod-card:hover::before{background:var(--accent-cyan)}
+.mod-card.g:hover::before{background:var(--accent-green)}
+.mod-icon{width:48px;height:48px;border-radius:var(--r-md);background:var(--bg-surface);border:1px solid var(--border-mid);display:flex;align-items:center;justify-content:center;margin-bottom:20px}
+.mod-icon svg{width:24px;height:24px}
+.mod-lbl{font-family:var(--font-mono);font-size:10px;letter-spacing:.15em;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px}
+.mod-name{font-family:var(--font-display);font-size:26px;font-weight:700;color:var(--text-primary);margin-bottom:8px}
+.mod-desc{font-size:13px;color:var(--text-secondary);line-height:1.6;font-weight:300}
+.mod-badge{position:absolute;top:16px;right:16px;background:rgba(0,229,255,.12);border:1px solid rgba(0,229,255,.3);border-radius:20px;padding:3px 10px;font-family:var(--font-mono);font-size:9px;color:var(--accent-cyan);letter-spacing:.08em}
+.mod-arrow{position:absolute;bottom:24px;right:24px;font-size:20px;color:var(--text-muted);transition:all .2s}
+.mod-card:hover .mod-arrow{color:var(--accent-cyan);transform:translateX(4px)}
+.mod-card.g:hover .mod-arrow{color:var(--accent-green)}
+
+/* ============================================================
+   INSTRUMENT SELECTOR — paginated/searchable 100-instrument grid
+   ============================================================ */
+#view-instruments{background:var(--bg-void)}
+.inst-header{padding:20px 32px 0;flex-shrink:0}
+.inst-title{font-family:var(--font-display);font-size:32px;font-weight:700;color:var(--text-primary);margin-bottom:4px}
+.inst-sub{font-size:13px;color:var(--text-secondary);margin-bottom:16px}
+.inst-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.inst-search{flex:1;min-width:200px;background:var(--bg-raised);border:1px solid var(--border-mid);color:var(--text-primary);font-family:var(--font-ui);font-size:13px;padding:8px 14px;border-radius:var(--r-md);outline:none;transition:border-color .2s}
+.inst-search:focus{border-color:var(--accent-cyan)}
+.inst-search::placeholder{color:var(--text-muted)}
+.inst-filter-wrap{display:flex;gap:4px;flex-wrap:wrap}
+.inst-filter{padding:6px 12px;border-radius:var(--r-sm);font-family:var(--font-mono);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--border-mid);background:none;color:var(--text-muted);cursor:pointer;transition:all .15s}
+.inst-filter:hover{border-color:var(--border-bright);color:var(--text-secondary)}
+.inst-filter.on{border-color:var(--accent-cyan);color:var(--accent-cyan);background:rgba(0,229,255,.07)}
+.inst-count{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);align-self:center}
+.inst-body{flex:1;overflow-y:auto;padding:0 32px 16px}
+.inst-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.inst-card{background:var(--bg-raised);border:1px solid var(--border-mid);border-radius:var(--r-lg);padding:18px 16px;cursor:pointer;transition:all .16s;position:relative;overflow:hidden}
+.inst-card:hover{border-color:var(--accent-cyan);background:var(--bg-surface)}
+.inst-card.sel{border-color:var(--accent-cyan);background:var(--bg-surface)}
+.inst-card.sel::after{content:'✓';position:absolute;top:8px;right:10px;color:var(--accent-cyan);font-size:13px;font-weight:700}
+.inst-emoji{font-size:28px;margin-bottom:10px;display:block}
+.inst-name{font-family:var(--font-display);font-size:15px;font-weight:600;color:var(--text-primary);margin-bottom:3px;line-height:1.2}
+.inst-fam{font-size:10px;color:var(--text-muted);letter-spacing:.08em;text-transform:uppercase}
+.inst-range{font-size:10px;color:var(--text-secondary);margin-top:6px}
+.inst-cat-badge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:9px;font-family:var(--font-mono);letter-spacing:.05em;margin-top:6px;border:1px solid}
+.inst-bar{padding:14px 32px;background:var(--bg-deep);border-top:1px solid var(--border-subtle);display:flex;align-items:center;gap:16px;flex-shrink:0}
+.btn-pri{background:var(--accent-cyan);color:var(--bg-void);border:none;border-radius:var(--r-md);font-family:var(--font-display);font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:10px 24px;cursor:pointer;transition:all .15s}
+.btn-pri:hover{background:#33eaff;transform:translateY(-1px)}
+.btn-pri:disabled{background:var(--bg-hover);color:var(--text-muted);cursor:not-allowed;transform:none}
+.btn-sec{background:none;border:1px solid var(--border-mid);color:var(--text-secondary);border-radius:var(--r-md);font-family:var(--font-display);font-size:14px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:10px 20px;cursor:pointer;transition:all .15s}
+.btn-sec:hover{border-color:var(--border-bright);color:var(--text-primary)}
+
+/* ============================================================
+   DRAW TOOLBAR (unchanged + preserved)
+   ============================================================ */
+.draw-tb{display:flex;align-items:center;gap:12px;padding:8px 16px;background:var(--bg-deep);border-bottom:1px solid var(--border-subtle);flex-shrink:0;flex-wrap:wrap}
+.draw-tb-grp{display:flex;gap:4px}
+.draw-sep{width:1px;background:var(--border-mid);margin:0 4px;align-self:stretch}
+.tool-btn{background:var(--bg-raised);border:1px solid var(--border-mid);color:var(--text-secondary);border-radius:var(--r-sm);font-family:var(--font-mono);font-size:11px;padding:6px 12px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.tool-btn:hover{border-color:var(--border-bright);color:var(--text-primary)}
+.tool-btn.act{border-color:var(--accent-cyan);color:var(--accent-cyan);background:rgba(0,229,255,.06)}
+.draw-inst-lbl{font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--accent-cyan);margin-left:4px}
+.draw-area{flex:1;display:flex;overflow:hidden}
+#pitch-ruler{width:52px;flex-shrink:0;background:var(--bg-deep);border-right:1px solid var(--border-subtle)}
+#draw-canvas{flex:1;cursor:crosshair;display:block;background:repeating-linear-gradient(0deg,transparent,transparent 29px,rgba(255,255,255,.03) 30px) var(--bg-base)}
+.draw-status{padding:8px 16px;background:var(--bg-deep);border-top:1px solid var(--border-subtle);display:flex;align-items:center;gap:20px;flex-shrink:0}
+.st-item{display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:11px;color:var(--text-muted)}
+.st-val{color:var(--text-secondary)}
+.st-dot{width:8px;height:8px;border-radius:50%;background:var(--text-muted)}
+.st-dot.rec{background:var(--accent-red);animation:prec 1s infinite}
+@keyframes prec{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ============================================================
+   DAW — sidebar, transport, timeline (all preserved + extended)
+   ============================================================ */
+#view-daw{background:var(--bg-void)}
+.daw-sidebar{width:240px;flex-shrink:0;background:var(--bg-deep);border-right:1px solid var(--border-subtle);display:flex;flex-direction:column;overflow:hidden}
+.sb-section{border-bottom:1px solid var(--border-subtle)}
+.sb-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px}
+.sb-title{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted)}
+.sb-add{width:20px;height:20px;border-radius:50%;background:var(--bg-hover);border:1px solid var(--border-mid);color:var(--text-secondary);font-size:14px;line-height:20px;text-align:center;cursor:pointer;transition:all .15s;display:inline-block}
+.sb-add:hover{border-color:var(--accent-cyan);color:var(--accent-cyan)}
+.sb-list{overflow-y:auto}
+.sb-item{display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer;transition:background .1s;border-bottom:1px solid rgba(255,255,255,.03)}
+.sb-item:hover{background:var(--bg-hover)}
+.sb-ico{font-size:14px;width:20px;text-align:center;flex-shrink:0}
+.sb-nm{font-size:11px;color:var(--text-secondary);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-use{font-size:10px;padding:2px 6px;background:var(--bg-hover);border:1px solid var(--border-mid);border-radius:var(--r-sm);color:var(--text-muted);cursor:pointer;transition:all .15s;flex-shrink:0}
+.sb-use:hover{border-color:var(--accent-cyan);color:var(--accent-cyan)}
+.sb-empty{padding:12px 14px;font-size:11px;color:var(--text-muted);line-height:1.5}
+/* Library toggle switch */
+.lib-toggle{display:flex;background:var(--bg-surface);border-radius:var(--r-sm);padding:3px;gap:3px;margin:8px 14px}
+.lib-tog-btn{flex:1;padding:5px 8px;border-radius:3px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:none;background:none;color:var(--text-muted);cursor:pointer;transition:all .2s;text-align:center}
+.lib-tog-btn.on{background:var(--bg-raised);color:var(--accent-cyan);border:1px solid var(--border-mid)}
+.daw-main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+/* Transport (unchanged) */
+.transport{display:flex;align-items:center;gap:16px;padding:8px 16px;background:var(--bg-deep);border-bottom:1px solid var(--border-subtle);flex-shrink:0}
+.t-ctrl{display:flex;gap:4px}
+.t-btn{width:36px;height:36px;border-radius:var(--r-sm);background:var(--bg-raised);border:1px solid var(--border-mid);color:var(--text-secondary);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+.t-btn:hover{border-color:var(--border-bright);color:var(--text-primary)}
+.t-btn.play{border-color:var(--accent-cyan);color:var(--accent-cyan)}
+.t-btn.play:hover,.t-btn.playing{background:var(--accent-cyan);color:var(--bg-void)}
+.t-btn svg{width:16px;height:16px}
+.t-time{font-family:var(--font-mono);font-size:22px;font-weight:700;color:var(--accent-cyan);min-width:120px;background:var(--bg-void);border:1px solid var(--border-subtle);border-radius:var(--r-sm);padding:4px 12px}
+.t-bpm{display:flex;align-items:center;gap:8px}
+.t-lbl{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);letter-spacing:.1em}
+.bpm-inp{width:60px;background:var(--bg-void);border:1px solid var(--border-mid);color:var(--text-primary);font-family:var(--font-mono);font-size:14px;padding:4px 8px;border-radius:var(--r-sm);text-align:center}
+.bpm-inp:focus{outline:none;border-color:var(--accent-cyan)}
+.t-sep{width:1px;height:28px;background:var(--border-subtle)}
+.add-trk-btn{background:none;border:1px solid var(--border-mid);color:var(--text-secondary);border-radius:var(--r-sm);font-family:var(--font-display);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:7px 14px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:6px}
+.add-trk-btn:hover{border-color:var(--accent-cyan);color:var(--accent-cyan)}
+.exp-btn{margin-left:auto;background:var(--accent-amber);color:var(--bg-void);border:none;border-radius:var(--r-sm);font-family:var(--font-display);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:8px 16px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:6px}
+.exp-btn:hover{background:#ffc41a}
+/* Timeline */
+.tl-area{flex:1;display:flex;overflow:hidden}
+.trk-hdrs{width:200px;flex-shrink:0;background:var(--bg-deep);border-right:1px solid var(--border-subtle);overflow-y:auto;overflow-x:hidden}
+.trk-hdr-top{height:28px;background:var(--bg-void);border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;padding:0 12px}
+.ruler-lbl{font-family:var(--font-mono);font-size:9px;color:var(--text-muted);letter-spacing:.1em}
+.trk-hdr{padding:6px 8px;border-bottom:1px solid var(--border-subtle);display:flex;flex-direction:column;justify-content:space-between;background:var(--bg-deep)}
+.trk-nm{font-size:11px;font-weight:500;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trk-ctrls{display:flex;align-items:center;gap:3px;margin-top:3px}
+.tc-btn{padding:2px 5px;border-radius:3px;font-family:var(--font-mono);font-size:9px;font-weight:700;letter-spacing:.05em;border:1px solid var(--border-mid);background:none;cursor:pointer;transition:all .12s}
+.tc-btn.m{color:var(--accent-amber);border-color:rgba(255,179,0,.3)}
+.tc-btn.m:hover,.tc-btn.m.on{background:var(--accent-amber);color:var(--bg-void)}
+.tc-btn.s{color:var(--accent-green);border-color:rgba(0,255,136,.3)}
+.tc-btn.s:hover,.tc-btn.s.on{background:var(--accent-green);color:var(--bg-void)}
+/* NEW: Delete track button */
+.tc-btn.del{color:var(--accent-red);border-color:rgba(255,59,59,.3);margin-left:auto}
+.tc-btn.del:hover{background:var(--accent-red);color:#fff}
+.trk-vol{display:flex;align-items:center;gap:6px;margin-top:4px}
+.v-lbl{font-family:var(--font-mono);font-size:9px;color:var(--text-muted)}
+.v-sl{-webkit-appearance:none;appearance:none;flex:1;height:3px;border-radius:2px;background:var(--border-mid);outline:none;cursor:pointer}
+.v-sl::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;border-radius:50%;background:var(--accent-cyan);cursor:pointer}
+.v-val{font-family:var(--font-mono);font-size:9px;color:var(--text-secondary);min-width:28px}
+.tl-scroll{flex:1;overflow:auto}
+.tl-scroll::-webkit-scrollbar{width:6px;height:6px}
+.tl-scroll::-webkit-scrollbar-track{background:var(--bg-void)}
+.tl-scroll::-webkit-scrollbar-thumb{background:var(--border-mid);border-radius:3px}
+/* Canvas shows "grab" cursor when dragging clips */
+#timeline-canvas{display:block;cursor:pointer}
+#timeline-canvas.dragging{cursor:grabbing}
+
+/* ============================================================
+   MODALS & OVERLAYS
+   ============================================================ */
+.overlay{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center}
+.overlay.hide{display:none}
+.modal{background:var(--bg-raised);border:1px solid var(--border-mid);border-radius:var(--r-lg);padding:28px;min-width:360px;max-width:500px;width:100%}
+.modal-title{font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--text-primary);margin-bottom:6px}
+.modal-sub{font-size:13px;color:var(--text-secondary);margin-bottom:20px}
+.modal-acts{display:flex;gap:10px;justify-content:flex-end;margin-top:24px}
+.ld-bar{height:3px;background:var(--border-mid);border-radius:2px;overflow:hidden;margin:16px 0}
+.ld-fill{height:100%;width:0%;background:var(--accent-cyan);border-radius:2px;transition:width .4s ease;animation:ldp 1.5s infinite}
+@keyframes ldp{0%,100%{opacity:1}50%{opacity:.5}}
+/* Context menu */
+.ctx-menu{position:fixed;z-index:2000;background:var(--bg-raised);border:1px solid var(--border-mid);border-radius:var(--r-md);overflow:hidden;min-width:180px;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+.ctx-menu.hide{display:none}
+.ctx-it{padding:8px 14px;cursor:pointer;font-size:13px;color:var(--text-secondary);transition:all .1s;display:flex;align-items:center;gap:8px}
+.ctx-it:hover{background:var(--bg-hover);color:var(--text-primary)}
+.ctx-it.danger{color:var(--accent-red)}
+.ctx-it.danger:hover{background:rgba(255,59,59,.1)}
+.ctx-sep{height:1px;background:var(--border-subtle)}
+/* Notifications */
+.notif-wrap{position:fixed;bottom:20px;right:20px;z-index:5000;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.notif{background:var(--bg-raised);border:1px solid var(--border-mid);border-radius:var(--r-md);padding:10px 16px;font-size:13px;color:var(--text-primary);border-left:3px solid var(--accent-cyan);animation:nin .3s ease;pointer-events:all}
+.notif.ok{border-left-color:var(--accent-green)}
+.notif.err{border-left-color:var(--accent-red)}
+@keyframes nin{from{transform:translateX(20px);opacity:0}to{transform:translateX(0);opacity:1}}
+.hide{display:none!important}
+input[type="file"]{display:none}
+</style>
+</head>
+<body>
+
+<!-- NOTIFICATIONS -->
+<div class="notif-wrap" id="notifs"></div>
+
+<!-- CONTEXT MENU — right-click clip actions -->
+<div class="ctx-menu hide" id="ctx-menu">
+  <div class="ctx-it" data-a="trim">✂ Trim (–20%)</div>
+  <div class="ctx-it" data-a="expand">⇔ Expand (+20%)</div>
+  <div class="ctx-it" data-a="stretch-up">⏩ Speed Up 1.5×</div>
+  <div class="ctx-it" data-a="stretch-down">⏪ Slow Down 0.75×</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-it" data-a="gain-up">🔊 Gain +3 dB</div>
+  <div class="ctx-it" data-a="gain-dn">🔉 Gain –3 dB</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-it" data-a="dupe">⧉ Duplicate</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-it danger" data-a="del">🗑 Delete Clip</div>
+</div>
+
+<!-- LOADING OVERLAY -->
+<div class="overlay hide" id="ld-ovl">
+  <div class="modal" style="text-align:center">
+    <div class="modal-title" id="ld-title">Loading...</div>
+    <div class="modal-sub" id="ld-sub">Please wait</div>
+    <div class="ld-bar"><div class="ld-fill" id="ld-fill"></div></div>
+    <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted)" id="ld-det"></div>
+  </div>
+</div>
+
+<!-- EXPORT MODAL -->
+<div class="overlay hide" id="exp-ovl">
+  <div class="modal">
+    <div class="modal-title">Export Mix</div>
+    <div class="modal-sub">Render all tracks to a WAV file</div>
+    <div id="exp-prog" class="hide">
+      <div class="ld-bar" style="margin:8px 0"><div class="ld-fill" id="exp-fill"></div></div>
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted)" id="exp-det">Rendering...</div>
+    </div>
+    <div id="exp-opts">
+      <div style="font-size:13px;color:var(--text-secondary)">Format: <strong style="color:var(--accent-cyan)">WAV (16-bit PCM, lossless)</strong></div>
+    </div>
+    <div class="modal-acts">
+      <button class="btn-sec" onclick="closeExp()">Cancel</button>
+      <button class="btn-pri" onclick="doExport()">Render &amp; Download</button>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     VIEW: LOGIN — Precedes dashboard; hardcoded credentials
+     Username: jenarth  |  Password: jen@1234
+     ===================================================================== -->
+<div id="view-login" class="view active">
+  <!-- Floating musical note decorations -->
+  <div class="login-float" style="left:5%;animation-duration:18s;animation-delay:0s">♩</div>
+  <div class="login-float" style="left:15%;animation-duration:22s;animation-delay:-7s">♪</div>
+  <div class="login-float" style="left:28%;animation-duration:16s;animation-delay:-3s">🎵</div>
+  <div class="login-float" style="left:42%;animation-duration:25s;animation-delay:-12s">♫</div>
+  <div class="login-float" style="left:60%;animation-duration:19s;animation-delay:-5s">🎶</div>
+  <div class="login-float" style="left:75%;animation-duration:21s;animation-delay:-9s">♩</div>
+  <div class="login-float" style="left:88%;animation-duration:17s;animation-delay:-2s">♪</div>
+  <div class="login-float" style="left:95%;animation-duration:23s;animation-delay:-14s">🎵</div>
+
+  <div class="login-wrap">
+    <div class="login-brand">
+      <div class="login-brand-logo">Studio <em>Omni</em> Pro</div>
+      <div class="login-brand-sub">Professional Music Production Suite · v2.0</div>
+    </div>
+    <div class="login-card">
+      <div class="login-title">Welcome back</div>
+      <div class="login-sub">Sign in to access your studio workspace</div>
+      <div class="form-group">
+        <label class="form-label" for="l-user">Username</label>
+        <input class="form-input" id="l-user" type="text" placeholder="Enter username" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="l-pass">Password</label>
+        <input class="form-input" id="l-pass" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()">
+        <div class="login-err" id="l-err">Invalid username or password. Try again.</div>
+      </div>
+      <button class="login-btn" onclick="doLogin()">Enter Studio →</button>
+      <div class="login-hint">Demo credentials: jenarth / jen@1234</div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     VIEW: DASHBOARD — animated background + module cards
+     ===================================================================== -->
+<div id="view-dashboard" class="view">
+  <div class="app-header">
+    <div class="app-logo">Studio<span> Omni </span>Pro</div>
+    <div class="header-spacer"></div>
+    <div class="header-user">
+      <span id="hdr-uname" style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted)"></span>
+      <div class="header-avatar" id="hdr-avatar">J</div>
+      <button class="nav-btn" onclick="doLogout()">Sign out</button>
+    </div>
+  </div>
+
+  <!-- Animated floating instrument nodes — decorative background -->
+  <div class="db-node" style="left:4%;top:20%;animation-duration:6s;animation-delay:0s">
+    <div class="db-node-ico">🎹</div>
+    <svg width="60" height="30" viewBox="0 0 60 30" fill="none"><polyline points="0,15 5,8 10,22 15,5 20,25 25,12 30,18 35,6 40,22 45,10 50,20 55,15 60,15" stroke="#00e5ff" stroke-width="1" opacity=".5"/></svg>
+  </div>
+  <div class="db-node" style="left:8%;top:70%;animation-duration:8s;animation-delay:-3s">
+    <div class="db-node-ico">🎸</div><div class="db-node-ring"></div>
+  </div>
+  <div class="db-node" style="right:5%;top:15%;animation-duration:7s;animation-delay:-1s">
+    <div class="db-node-ico">🎺</div>
+    <svg width="60" height="30" viewBox="0 0 60 30" fill="none"><polyline points="0,15 8,5 16,25 24,10 32,20 40,8 48,22 60,15" stroke="#b47dff" stroke-width="1" opacity=".5"/></svg>
+  </div>
+  <div class="db-node" style="right:9%;top:65%;animation-duration:9s;animation-delay:-4s">
+    <div class="db-node-ico">🥁</div><div class="db-node-ring" style="border-color:var(--accent-amber)"></div>
+  </div>
+  <div class="db-node" style="left:50%;top:8%;animation-duration:5.5s;animation-delay:-2s">
+    <div class="db-node-ico">🎻</div>
+    <svg width="80" height="20" viewBox="0 0 80 20" fill="none"><polyline points="0,10 6,3 12,17 18,5 24,15 30,8 36,12 42,4 48,16 54,9 60,14 66,6 72,18 80,10" stroke="#00ff88" stroke-width="1" opacity=".4"/></svg>
+  </div>
+  <div class="db-node" style="left:20%;top:82%;animation-duration:10s;animation-delay:-5s">
+    <div class="db-node-ico">🎵</div><div class="db-node-ring" style="border-color:var(--accent-pink)"></div>
+  </div>
+  <div class="db-node" style="right:20%;top:78%;animation-duration:7.5s;animation-delay:-6s">
+    <div class="db-node-ico">🪕</div>
+    <svg width="60" height="24" viewBox="0 0 60 24" fill="none"><polyline points="0,12 7,4 14,20 21,8 28,16 35,5 42,19 49,10 60,12" stroke="#ffb300" stroke-width="1" opacity=".4"/></svg>
+  </div>
+  <!-- Waveform SVG decorations across dashboard dead zones -->
+  <svg class="db-wave" style="left:0;top:50%;transform:translateY(-50%);width:140px;height:80px" viewBox="0 0 140 80"><polyline points="0,40 10,15 20,60 30,10 40,55 50,20 60,50 70,25 80,45 90,18 100,55 110,30 120,48 130,22 140,40" stroke="#00e5ff" stroke-width="1.5" fill="none"/></svg>
+  <svg class="db-wave" style="right:0;top:50%;transform:translateY(-50%);width:140px;height:80px" viewBox="0 0 140 80"><polyline points="0,40 10,60 20,20 30,55 40,15 50,50 60,28 70,45 80,12 90,52 100,22 110,48 120,18 130,56 140,40" stroke="#b47dff" stroke-width="1.5" fill="none"/></svg>
+  <svg class="db-wave" style="left:50%;top:12%;transform:translateX(-50%);width:300px;height:40px;opacity:.04" viewBox="0 0 300 40"><polyline points="0,20 15,5 30,35 45,8 60,30 75,12 90,28 105,6 120,34 135,10 150,24 165,4 180,36 195,14 210,26 225,8 240,32 255,18 270,28 285,10 300,20" stroke="#00ff88" stroke-width="2" fill="none"/></svg>
+
+  <div class="db-content">
+    <div class="db-eyebrow">Professional Music Production Suite v2.0</div>
+    <div class="db-title">Studio <em>Omni</em> Pro</div>
+    <div class="db-sub">Draw melodies · Sequence tracks · 100 instruments · Mix and export</div>
+    <!-- Quick stats bar -->
+    <div class="db-stats">
+      <div class="db-stat"><div class="db-stat-num">100</div><div class="db-stat-lbl">Instruments</div></div>
+      <div class="db-stat"><div class="db-stat-num">300</div><div class="db-stat-lbl">Samples & Beats</div></div>
+      <div class="db-stat"><div class="db-stat-num">∞</div><div class="db-stat-lbl">Tracks</div></div>
+      <div class="db-stat"><div class="db-stat-num">WAV</div><div class="db-stat-lbl">Export</div></div>
+    </div>
+    <div class="mod-grid">
+      <div class="mod-card" onclick="showView('instruments')">
+        <div class="mod-badge">100 INSTRUMENTS</div>
+        <div class="mod-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" stroke-width="1.5">
+            <path d="M2 12c0-3.5 2-6 6-6s6 2 6 6-2 6-6 6-6-2.5-6-6z"/>
+            <path d="M14 8c1-2 3-3 5-3 2 1 3 3 3 5s-1 4-3 5-4 0-5-2"/>
+            <circle cx="8" cy="12" r="1.5" fill="var(--accent-cyan)"/>
+          </svg>
+        </div>
+        <div class="mod-lbl">Mode A</div>
+        <div class="mod-name">Draw-to-Tune Engine</div>
+        <div class="mod-desc">Choose from 100 instruments, draw melodies on an interactive canvas. Y-axis = pitch. Record and export.</div>
+        <div class="mod-arrow">→</div>
+      </div>
+      <div class="mod-card g" onclick="showView('daw')">
+        <div class="mod-badge" style="color:var(--accent-green);border-color:rgba(0,255,136,.3);background:rgba(0,255,136,.07)">300 SAMPLES</div>
+        <div class="mod-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent-green)" stroke-width="1.5">
+            <rect x="2" y="6" width="20" height="3" rx="1"/>
+            <rect x="2" y="11" width="15" height="3" rx="1"/>
+            <rect x="2" y="16" width="18" height="3" rx="1"/>
+            <circle cx="20" cy="7.5" r="1" fill="var(--accent-green)"/>
+          </svg>
+        </div>
+        <div class="mod-lbl">Mode B</div>
+        <div class="mod-name">Pro Music Editor</div>
+        <div class="mod-desc">Multi-track DAW, unlimited layers, clip drag, mute/solo, beat library with 200 patterns, master WAV export.</div>
+        <div class="mod-arrow">→</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     VIEW: INSTRUMENT SELECTOR — 100 instruments, paginated + searchable
+     ===================================================================== -->
+<div id="view-instruments" class="view">
+  <div class="app-header">
+    <div class="app-logo">Studio<span> Omni </span>Pro</div>
+    <div class="header-nav"><button class="nav-btn" onclick="showView('dashboard')">← Dashboard</button></div>
+    <div class="header-spacer"></div>
+    <div class="header-tag">Draw-to-Tune — Select Instrument</div>
+  </div>
+  <div class="inst-header">
+    <div class="inst-title">Select Your Instrument</div>
+    <div class="inst-sub">100 instruments with authentic synth character — search or filter by category.</div>
+    <div class="inst-controls">
+      <input class="inst-search" id="inst-search" type="text" placeholder="Search instruments..." oninput="filterInsts()">
+      <div class="inst-filter-wrap" id="inst-filters">
+        <!-- Populated by JS -->
+      </div>
+      <span class="inst-count" id="inst-count">100 instruments</span>
+    </div>
+  </div>
+  <div class="inst-body">
+    <div class="inst-grid" id="inst-grid"></div>
+  </div>
+  <div class="inst-bar">
+    <button class="btn-pri" id="ld-inst-btn" disabled onclick="loadInstrument()">Load &amp; Open Canvas →</button>
+    <button class="btn-sec" onclick="showView('dashboard')">Cancel</button>
+    <span style="margin-left:auto;font-size:12px;color:var(--text-muted)" id="inst-stat">No instrument selected</span>
+  </div>
+</div>
+
+<!-- =====================================================================
+     VIEW: DRAW-TO-TUNE CANVAS (all original markup preserved)
+     ===================================================================== -->
+<div id="view-draw" class="view">
+  <div class="app-header">
+    <div class="app-logo">Studio<span> Omni </span>Pro</div>
+    <div class="header-nav">
+      <button class="nav-btn" onclick="showView('instruments')">← Instruments</button>
+      <button class="nav-btn" onclick="showView('daw')">Pro Editor →</button>
+    </div>
+    <div class="header-spacer"></div>
+    <div class="header-tag">Draw-to-Tune Engine</div>
+  </div>
+  <div class="draw-tb">
+    <span class="draw-inst-lbl" id="draw-inst-lbl">—</span>
+    <div class="draw-sep"></div>
+    <div class="draw-tb-grp">
+      <button class="tool-btn act" id="tb-draw" onclick="setTool('draw')">✎ Draw</button>
+      <button class="tool-btn" id="tb-erase" onclick="setTool('erase')">◻ Erase</button>
+    </div>
+    <div class="draw-sep"></div>
+    <div class="draw-tb-grp">
+      <button class="tool-btn" id="rec-btn" onclick="toggleRec()">⏺ Record</button>
+      <button class="tool-btn" onclick="clearDraw()">✕ Clear</button>
+      <button class="tool-btn" onclick="playbackDraw()">▶ Playback</button>
+    </div>
+    <div class="draw-sep"></div>
+    <div class="draw-tb-grp">
+      <button class="tool-btn" onclick="saveDrawn()">⬇ Save to PC</button>
+      <button class="tool-btn" onclick="sendToEditor()">↗ Send to Editor</button>
+    </div>
+    <div class="draw-sep"></div>
+    <label style="display:flex;align-items:center;gap:8px">
+      <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted)">OCT</span>
+      <select id="oct-sel" style="background:var(--bg-raised);border:1px solid var(--border-mid);color:var(--text-secondary);font-family:var(--font-mono);font-size:11px;padding:4px 8px;border-radius:var(--r-sm)">
+        <option value="3">3</option><option value="4" selected>4</option>
+        <option value="5">5</option><option value="6">6</option>
+      </select>
+    </label>
+    <label style="display:flex;align-items:center;gap:8px">
+      <span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted)">BRUSH</span>
+      <input type="range" min="2" max="20" value="6" id="brush" style="width:70px" oninput="document.getElementById('brush-v').textContent=this.value">
+      <span id="brush-v" style="font-family:var(--font-mono);font-size:10px;color:var(--text-secondary)">6</span>
+    </label>
+  </div>
+  <div class="draw-area">
+    <canvas id="pitch-ruler"></canvas>
+    <canvas id="draw-canvas"></canvas>
+  </div>
+  <div class="draw-status">
+    <div class="st-item"><div class="st-dot" id="rec-dot"></div><span id="rec-stat">Ready</span></div>
+    <div class="st-item"><span>PITCH</span><span class="st-val" id="pitch-disp">—</span></div>
+    <div class="st-item"><span>NOTE</span><span class="st-val" id="note-disp">—</span></div>
+    <div style="margin-left:auto;font-size:11px;color:var(--text-muted)">Draw · Y-axis = pitch · Release = note off · Drawings auto-saved</div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     VIEW: PRO DAW EDITOR — all original markup + new additions
+     ===================================================================== -->
+<div id="view-daw" class="view" style="flex-direction:column">
+  <div class="app-header">
+    <div class="app-logo">Studio<span> Omni </span>Pro</div>
+    <div class="header-nav">
+      <button class="nav-btn" onclick="showView('dashboard')">← Dashboard</button>
+      <button class="nav-btn active">Pro Editor</button>
+    </div>
+    <div class="header-spacer"></div>
+    <div class="header-tag">Multi-Track DAW · Double-click clip to drag</div>
+  </div>
+  <div style="display:flex;flex:1;overflow:hidden">
+    <!-- Sidebar — expanded with library toggle -->
+    <div class="daw-sidebar">
+      <div class="sb-section" style="flex-shrink:0">
+        <div class="sb-hdr">
+          <span class="sb-title">Drawn Tunes</span>
+          <span class="sb-add" onclick="showView('instruments')" title="Create tune">+</span>
+        </div>
+        <div class="sb-list" style="max-height:160px" id="drawn-list">
+          <div class="sb-empty" id="drawn-empty">No tunes yet.<br>Create in Draw-to-Tune.</div>
+        </div>
+      </div>
+      <div class="sb-section" style="flex:1;display:flex;flex-direction:column;min-height:0">
+        <div class="sb-hdr">
+          <span class="sb-title">Library</span>
+          <label class="sb-add" title="Import audio from PC" style="cursor:pointer">+<input type="file" accept="audio/*" id="imp-audio" onchange="importAudio(event)"></label>
+        </div>
+        <!-- NEW: Toggle between Sample Tunes and Beats -->
+        <div class="lib-toggle">
+          <button class="lib-tog-btn on" id="tog-tunes" onclick="switchLib('tunes')">Sample Tunes</button>
+          <button class="lib-tog-btn" id="tog-beats" onclick="switchLib('beats')">Beats (200)</button>
+        </div>
+        <!-- Sample search -->
+        <div style="padding:0 10px 6px">
+          <input id="lib-search" type="text" placeholder="Search..." oninput="filterLib()"
+            style="width:100%;background:var(--bg-surface);border:1px solid var(--border-mid);color:var(--text-secondary);font-size:11px;padding:5px 9px;border-radius:var(--r-sm);outline:none">
+        </div>
+        <div class="sb-list" style="flex:1;overflow-y:auto" id="sample-lib"></div>
+      </div>
+    </div>
+
+    <!-- DAW Main (all original markup preserved) -->
+    <div class="daw-main">
+      <div class="transport">
+        <div class="t-ctrl">
+          <button class="t-btn" onclick="dawStop()" title="Stop">
+            <svg viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="3" width="10" height="10" rx="1"/></svg>
+          </button>
+          <button class="t-btn play" id="play-btn" onclick="dawToggle()" title="Play/Pause">
+            <svg viewBox="0 0 16 16" fill="currentColor" id="play-ico"><polygon points="4,2 14,8 4,14"/></svg>
+          </button>
+          <button class="t-btn" onclick="dawRewind()" title="Return to start">
+            <svg viewBox="0 0 16 16" fill="currentColor"><polygon points="8,3 1,8 8,13"/><rect x="9" y="3" width="2" height="10"/></svg>
+          </button>
+        </div>
+        <div class="t-time" id="t-time">0:00.000</div>
+        <div class="t-sep"></div>
+        <div class="t-bpm">
+          <span class="t-lbl">BPM</span>
+          <input type="number" class="bpm-inp" id="bpm-inp" value="120" min="40" max="300" onchange="setBPM(this.value)">
+        </div>
+        <div class="t-sep"></div>
+        <button class="add-trk-btn" onclick="addTrack()">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><path d="M6 1v10M1 6h10"/></svg>
+          Add Track
+        </button>
+        <button class="exp-btn" onclick="openExp()">
+          <svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"><path d="M7 1v8M4 6l3 3 3-3M2 11h10"/></svg>
+          Export Mix
+        </button>
+      </div>
+      <div class="tl-area">
+        <div class="trk-hdrs" id="trk-hdrs">
+          <div class="trk-hdr-top"><span class="ruler-lbl">TRACKS</span></div>
+        </div>
+        <div class="tl-scroll" id="tl-scroll">
+          <canvas id="timeline-canvas"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================================
+     JAVASCRIPT ENGINE
+     All original logic preserved; new features are additive additions.
+     ===================================================================== -->
+<script>
+/* ============================================================
+   AUTH — Login / Logout
+   Hardcoded credentials for demo: jenarth / jen@1234
+   ============================================================ */
+const AUTH = { user:'jenarth', pass:'jen@1234' };
+let loggedInUser = null;
+
+function doLogin(){
+  const u=document.getElementById('l-user').value.trim();
+  const p=document.getElementById('l-pass').value;
+  const errEl=document.getElementById('l-err');
+  const uInp=document.getElementById('l-user');
+  const pInp=document.getElementById('l-pass');
+
+  if(u===AUTH.user && p===AUTH.pass){
+    loggedInUser=u;
+    errEl.classList.remove('show');
+    uInp.classList.remove('err'); pInp.classList.remove('err');
+    // Animate login button briefly before transitioning
+    document.querySelector('.login-btn').textContent='Entering Studio...';
+    setTimeout(()=>{
+      showView('dashboard');
+      document.getElementById('hdr-uname').textContent=loggedInUser;
+      document.getElementById('hdr-avatar').textContent=loggedInUser[0].toUpperCase();
+      notify('Welcome back, '+loggedInUser+'!','ok');
+    },600);
+  } else {
+    errEl.classList.add('show');
+    uInp.classList.add('err'); pInp.classList.add('err');
+    pInp.value='';
+    setTimeout(()=>{uInp.classList.remove('err');pInp.classList.remove('err');},1500);
+  }
+}
+
+function doLogout(){
+  loggedInUser=null;
+  document.getElementById('l-user').value='';
+  document.getElementById('l-pass').value='';
+  document.querySelector('.login-btn').textContent='Enter Studio →';
+  showView('login');
+  notify('Signed out successfully.','ok');
+}
+
+/* ============================================================
+   100-INSTRUMENT CATALOG
+   Organized into 5 categories:
+   1. Keyboards & Piano (20)
+   2. Strings (20)
+   3. Brass & Wind (15)
+   4. World & Ethnic (20)
+   5. Drums & Percussion (25)
+
+   Each instrument defines synth oscillator type + envelope + fx chain.
+   These parameters approximate the instrument's acoustic signature.
+   Object pooling: synths are created lazily and cached in SYNTH_POOL.
+   ============================================================ */
+const INSTS = [
+  // ── KEYBOARDS & PIANO ──────────────────────────────────────
+  {id:'grand-piano',   name:'Grand Piano',     emoji:'🎹',cat:'Keyboard', range:'A0–C8',color:'#00e5ff',osc:'triangle', a:.005,d:.4, s:.3, r:2.0, fx:'reverb'},
+  {id:'upright-piano', name:'Upright Piano',   emoji:'🎹',cat:'Keyboard', range:'A0–C8',color:'#33eaff',osc:'triangle', a:.005,d:.5, s:.2, r:1.5, fx:'reverb'},
+  {id:'honky-tonk',    name:'Honky Tonk Piano',emoji:'🎹',cat:'Keyboard', range:'A0–C8',color:'#55edff',osc:'triangle', a:.005,d:.3, s:.4, r:1.0, fx:'chorus'},
+  {id:'rhodes',        name:'Rhodes Piano',    emoji:'🎹',cat:'Keyboard', range:'F1–F7',color:'#00ccee',osc:'sine',    a:.005,d:.6, s:.5, r:1.8, fx:'chorus'},
+  {id:'wurlitzer',     name:'Wurlitzer',       emoji:'🎹',cat:'Keyboard', range:'A2–A6',color:'#009eb8',osc:'sine',    a:.008,d:.5, s:.4, r:1.2, fx:'chorus'},
+  {id:'harpsichord',   name:'Harpsichord',     emoji:'🎹',cat:'Keyboard', range:'F1–F7',color:'#40d0f0',osc:'sawtooth',a:.003,d:.3, s:.0, r:.8,  fx:'reverb'},
+  {id:'organ-hammond', name:'Hammond Organ',   emoji:'🎵',cat:'Keyboard', range:'C2–C7',color:'#ff8800',osc:'square',  a:.01, d:.0, s:1.0,r:.2,  fx:'chorus'},
+  {id:'organ-pipe',    name:'Pipe Organ',      emoji:'⛪',cat:'Keyboard', range:'C2–C8',color:'#ddaa00',osc:'square',  a:.04, d:.0, s:1.0,r:.5,  fx:'reverb'},
+  {id:'church-organ',  name:'Church Organ',    emoji:'🎵',cat:'Keyboard', range:'C2–C8',color:'#ccaa22',osc:'sawtooth',a:.05, d:.0, s:.9, r:.4,  fx:'reverb'},
+  {id:'accordion',     name:'Accordion',       emoji:'🪗',cat:'Keyboard', range:'F2–F5',color:'#ff6655',osc:'sawtooth',a:.02, d:.1, s:.8, r:.3,  fx:'chorus'},
+  {id:'clavinet',      name:'Clavinet',        emoji:'🎹',cat:'Keyboard', range:'F2–F6',color:'#ee5544',osc:'sawtooth',a:.005,d:.4, s:.2, r:.6,  fx:'dist'},
+  {id:'celesta',       name:'Celesta',         emoji:'🎹',cat:'Keyboard', range:'C4–C8',color:'#aaddff',osc:'sine',    a:.005,d:.6, s:.0, r:1.2, fx:'reverb'},
+  {id:'electric-piano',name:'Electric Piano',  emoji:'🎹',cat:'Keyboard', range:'A2–A6',color:'#88ccff',osc:'sine',    a:.005,d:.8, s:.3, r:1.0, fx:'chorus'},
+  {id:'moog-lead',     name:'Moog Lead',       emoji:'🎛',cat:'Keyboard', range:'C2–C6',color:'#ff44aa',osc:'sawtooth',a:.008,d:.2, s:.8, r:.4,  fx:'dist'},
+  {id:'moog-bass',     name:'Moog Bass',       emoji:'🎛',cat:'Keyboard', range:'C1–C4',color:'#cc2288',osc:'sawtooth',a:.005,d:.3, s:.6, r:.3,  fx:'dist'},
+  {id:'synth-lead',    name:'Synth Lead',      emoji:'🎛',cat:'Keyboard', range:'C3–C7',color:'#ff22cc',osc:'square',  a:.01, d:.1, s:.9, r:.3,  fx:'chorus'},
+  {id:'synth-pad',     name:'Synth Pad',       emoji:'🎛',cat:'Keyboard', range:'C2–C7',color:'#cc44ee',osc:'sine',    a:.4,  d:.2, s:.8, r:2.0, fx:'reverb'},
+  {id:'synth-brass',   name:'Synth Brass',     emoji:'🎛',cat:'Keyboard', range:'A2–A5',color:'#ff8844',osc:'sawtooth',a:.04, d:.1, s:.8, r:.3,  fx:'dist'},
+  {id:'synth-strings', name:'Synth Strings',   emoji:'🎛',cat:'Keyboard', range:'C3–C7',color:'#8844ff',osc:'sawtooth',a:.15, d:.2, s:.7, r:1.0, fx:'chorus'},
+  {id:'vibraphone',    name:'Vibraphone',      emoji:'🎵',cat:'Keyboard', range:'F3–F6',color:'#66ddff',osc:'sine',    a:.005,d:.8, s:.0, r:1.5, fx:'reverb'},
+
+  // ── STRINGS ────────────────────────────────────────────────
+  {id:'violin',      name:'Violin',         emoji:'🎻',cat:'Strings', range:'G3–A7', color:'#ff6b6b',osc:'sawtooth',a:.12,d:.2, s:.7, r:.8,  fx:'vibrato'},
+  {id:'viola',       name:'Viola',          emoji:'🎻',cat:'Strings', range:'C3–E6', color:'#ff8888',osc:'sawtooth',a:.14,d:.2, s:.7, r:.9,  fx:'vibrato'},
+  {id:'cello',       name:'Cello',          emoji:'🎻',cat:'Strings', range:'C2–A5', color:'#ff8c42',osc:'sawtooth',a:.15,d:.3, s:.6, r:1.0, fx:'vibrato'},
+  {id:'contrabass',  name:'Contrabass',     emoji:'🎻',cat:'Strings', range:'E1–C5', color:'#cc6622',osc:'sawtooth',a:.2, d:.3, s:.5, r:1.2, fx:'vibrato'},
+  {id:'harp',        name:'Harp',           emoji:'🎵',cat:'Strings', range:'C1–G7', color:'#e8a0bf',osc:'sine',    a:.005,d:1.0,s:.0, r:1.5, fx:'reverb'},
+  {id:'guitar-ac',   name:'Acoustic Guitar',emoji:'🎸',cat:'Strings', range:'E2–E6', color:'#aa8844',osc:'triangle',a:.005,d:.7, s:.1, r:.8,  fx:'reverb'},
+  {id:'guitar-el',   name:'Electric Guitar',emoji:'🎸',cat:'Strings', range:'E2–E6', color:'#00ff88',osc:'sawtooth',a:.005,d:.8, s:.3, r:.6,  fx:'dist'},
+  {id:'guitar-clean',name:'Clean Guitar',   emoji:'🎸',cat:'Strings', range:'E2–E6', color:'#44ffaa',osc:'triangle',a:.005,d:.9, s:.2, r:.7,  fx:'chorus'},
+  {id:'guitar-jazz', name:'Jazz Guitar',    emoji:'🎸',cat:'Strings', range:'E2–D5', color:'#88ff88',osc:'triangle',a:.008,d:.8, s:.2, r:.6,  fx:'reverb'},
+  {id:'bass-ac',     name:'Acoustic Bass',  emoji:'🎸',cat:'Strings', range:'E1–G4', color:'#664422',osc:'triangle',a:.005,d:.8, s:.2, r:.5,  fx:'reverb'},
+  {id:'bass-el',     name:'Electric Bass',  emoji:'🎸',cat:'Strings', range:'E1–G4', color:'#228844',osc:'sawtooth',a:.005,d:.5, s:.5, r:.3,  fx:'dist'},
+  {id:'bass-fretless',name:'Fretless Bass', emoji:'🎸',cat:'Strings', range:'B0–C5', color:'#44aa66',osc:'sine',    a:.01, d:.6, s:.5, r:.5,  fx:'chorus'},
+  {id:'banjo',       name:'Banjo',          emoji:'🪕',cat:'Strings', range:'D3–A5', color:'#ffcc44',osc:'triangle',a:.005,d:.5, s:.1, r:.6,  fx:'reverb'},
+  {id:'mandolin',    name:'Mandolin',       emoji:'🪕',cat:'Strings', range:'G3–A6', color:'#ffaa33',osc:'triangle',a:.005,d:.4, s:.1, r:.5,  fx:'reverb'},
+  {id:'ukulele',     name:'Ukulele',        emoji:'🪕',cat:'Strings', range:'G4–A6', color:'#ffdd88',osc:'sine',    a:.005,d:.5, s:.1, r:.6,  fx:'reverb'},
+  {id:'lute',        name:'Lute',           emoji:'🪕',cat:'Strings', range:'C3–E6', color:'#ddbb66',osc:'triangle',a:.005,d:.6, s:.1, r:.8,  fx:'reverb'},
+  {id:'dulcimer',    name:'Dulcimer',       emoji:'🎵',cat:'Strings', range:'D4–A6', color:'#ccaa55',osc:'sine',    a:.005,d:.7, s:.0, r:.8,  fx:'reverb'},
+  {id:'zither',      name:'Zither',         emoji:'🎵',cat:'Strings', range:'G3–E7', color:'#bbaa44',osc:'triangle',a:.005,d:.6, s:.0, r:.9,  fx:'reverb'},
+  {id:'balalaika',   name:'Balalaika',      emoji:'🎵',cat:'Strings', range:'E4–E7', color:'#ee9933',osc:'triangle',a:.005,d:.5, s:.1, r:.6,  fx:'reverb'},
+  {id:'koto',        name:'Koto',           emoji:'🎵',cat:'Strings', range:'D3–D7', color:'#ffbb55',osc:'sine',    a:.005,d:.8, s:.0, r:1.0, fx:'reverb'},
+
+  // ── BRASS & WIND ───────────────────────────────────────────
+  {id:'trumpet',     name:'Trumpet',        emoji:'🎺',cat:'Brass',   range:'F#3–D6',color:'#ffd700',osc:'square',  a:.04, d:.1, s:.8, r:.5,  fx:'dist'},
+  {id:'trombone',    name:'Trombone',       emoji:'🎺',cat:'Brass',   range:'E2–F5', color:'#ffbb00',osc:'sawtooth',a:.05, d:.1, s:.8, r:.6,  fx:'dist'},
+  {id:'french-horn', name:'French Horn',    emoji:'🎺',cat:'Brass',   range:'B1–F5', color:'#cc9900',osc:'square',  a:.08, d:.1, s:.7, r:.8,  fx:'reverb'},
+  {id:'tuba',        name:'Tuba',           emoji:'🎺',cat:'Brass',   range:'D1–F4', color:'#aa8800',osc:'square',  a:.1,  d:.1, s:.8, r:.5,  fx:'reverb'},
+  {id:'bugle',       name:'Bugle',          emoji:'🎺',cat:'Brass',   range:'C4–C6', color:'#eebb00',osc:'square',  a:.04, d:.1, s:.9, r:.4,  fx:'reverb'},
+  {id:'flute',       name:'Flute',          emoji:'🎶',cat:'Wind',    range:'C4–D7', color:'#b47dff',osc:'sine',    a:.08, d:.1, s:.8, r:.6,  fx:'vibrato'},
+  {id:'flute-indian',name:'Indian Flute',   emoji:'🎶',cat:'Wind',    range:'D4–D7', color:'#9955ee',osc:'sine',    a:.1,  d:.1, s:.8, r:.7,  fx:'vibrato'},
+  {id:'piccolo',     name:'Piccolo',        emoji:'🎶',cat:'Wind',    range:'D5–C8', color:'#cc99ff',osc:'sine',    a:.05, d:.1, s:.8, r:.5,  fx:'vibrato'},
+  {id:'clarinet',    name:'Clarinet',       emoji:'🎵',cat:'Wind',    range:'E3–G6', color:'#7744bb',osc:'square',  a:.06, d:.1, s:.8, r:.5,  fx:'vibrato'},
+  {id:'oboe',        name:'Oboe',           emoji:'🎵',cat:'Wind',    range:'B3–G6', color:'#aa66dd',osc:'sawtooth',a:.05, d:.1, s:.7, r:.5,  fx:'vibrato'},
+  {id:'bassoon',     name:'Bassoon',        emoji:'🎵',cat:'Wind',    range:'Bb1–Eb5',color:'#8833aa',osc:'sawtooth',a:.07, d:.1, s:.7, r:.6,  fx:'vibrato'},
+  {id:'saxophone',   name:'Alto Sax',       emoji:'🎷',cat:'Wind',    range:'Db3–A5',color:'#ffaa33',osc:'sawtooth',a:.04, d:.1, s:.8, r:.4,  fx:'chorus'},
+  {id:'sax-tenor',   name:'Tenor Sax',      emoji:'🎷',cat:'Wind',    range:'Ab2–E5',color:'#ff8822',osc:'sawtooth',a:.04, d:.1, s:.8, r:.5,  fx:'chorus'},
+  {id:'bagpipe',     name:'Bagpipe',        emoji:'🎵',cat:'Wind',    range:'A3–A5', color:'#44aa66',osc:'sawtooth',a:.1,  d:.0, s:1.0,r:.5,  fx:'vibrato'},
+  {id:'harmonica',   name:'Harmonica',      emoji:'🎵',cat:'Wind',    range:'C4–D7', color:'#33cc88',osc:'square',  a:.01, d:.0, s:1.0,r:.2,  fx:'chorus'},
+
+  // ── WORLD & ETHNIC ─────────────────────────────────────────
+  {id:'sitar',       name:'Sitar',          emoji:'🎵',cat:'World',   range:'C3–C6', color:'#ffb300',osc:'sawtooth',a:.02, d:.5, s:.3, r:1.5, fx:'chorus'},
+  {id:'sarod',       name:'Sarod',          emoji:'🎵',cat:'World',   range:'C3–C6', color:'#ffaa22',osc:'sawtooth',a:.01, d:.7, s:.2, r:1.5, fx:'chorus'},
+  {id:'oud',         name:'Oud',            emoji:'🪕',cat:'World',   range:'D2–G5', color:'#c9a84c',osc:'triangle',a:.01, d:.9, s:.2, r:1.2, fx:'reverb'},
+  {id:'rabab',       name:'Rabab',          emoji:'🎵',cat:'World',   range:'G2–G5', color:'#bb9944',osc:'sawtooth',a:.02, d:.6, s:.3, r:1.0, fx:'reverb'},
+  {id:'sarangi',     name:'Sarangi',        emoji:'🎻',cat:'World',   range:'C3–C6', color:'#dd8833',osc:'sawtooth',a:.1,  d:.2, s:.7, r:.8,  fx:'vibrato'},
+  {id:'erhu',        name:'Erhu',           emoji:'🎻',cat:'World',   range:'D4–D7', color:'#cc3333',osc:'sawtooth',a:.12, d:.2, s:.7, r:.7,  fx:'vibrato'},
+  {id:'shamisen',    name:'Shamisen',       emoji:'🪕',cat:'World',   range:'D3–A5', color:'#ff5555',osc:'sawtooth',a:.005,d:.5, s:.1, r:.8,  fx:'reverb'},
+  {id:'guqin',       name:'Guqin',          emoji:'🎵',cat:'World',   range:'C2–D5', color:'#889933',osc:'sine',    a:.008,d:.9, s:.0, r:1.5, fx:'reverb'},
+  {id:'pipa',        name:'Pipa',           emoji:'🎵',cat:'World',   range:'A3–A6', color:'#cc6633',osc:'triangle',a:.005,d:.6, s:.1, r:.8,  fx:'reverb'},
+  {id:'gayageum',    name:'Gayageum',       emoji:'🎵',cat:'World',   range:'C3–C6', color:'#ccaa33',osc:'sine',    a:.005,d:.7, s:.0, r:1.0, fx:'reverb'},
+  {id:'shenai',      name:'Shehnai',        emoji:'🎵',cat:'World',   range:'C4–C7', color:'#ffaa66',osc:'sawtooth',a:.04, d:.1, s:.8, r:.4,  fx:'vibrato'},
+  {id:'duduk',       name:'Duduk',          emoji:'🎵',cat:'World',   range:'A3–A5', color:'#aa7744',osc:'sawtooth',a:.08, d:.1, s:.8, r:.6,  fx:'vibrato'},
+  {id:'balafon',     name:'Balafon',        emoji:'🎵',cat:'World',   range:'C4–C7', color:'#66bb44',osc:'sine',    a:.005,d:.4, s:.0, r:.5,  fx:'reverb'},
+  {id:'mbira',       name:'Mbira (Thumb Piano)',emoji:'🎵',cat:'World',range:'C4–C7',color:'#44aa44',osc:'sine',    a:.005,d:.8, s:.0, r:1.0, fx:'reverb'},
+  {id:'hang-drum',   name:'Hang Drum',      emoji:'🥁',cat:'World',   range:'D4–A5', color:'#33bb66',osc:'sine',    a:.005,d:.8, s:.0, r:1.5, fx:'reverb'},
+  {id:'steel-drum',  name:'Steel Drum',     emoji:'🥁',cat:'World',   range:'D4–D7', color:'#00aa88',osc:'sine',    a:.005,d:.6, s:.0, r:.8,  fx:'reverb'},
+  {id:'didgeridoo',  name:'Didgeridoo',     emoji:'🎵',cat:'World',   range:'A1–A2', color:'#885522',osc:'sawtooth',a:.1,  d:.0, s:1.0,r:.4,  fx:'dist'},
+  {id:'berimbau',    name:'Berimbau',       emoji:'🎵',cat:'World',   range:'A3–C5', color:'#ccaa22',osc:'triangle',a:.005,d:.4, s:.1, r:.6,  fx:'reverb'},
+  {id:'ney',         name:'Ney (Persian Flute)',emoji:'🎶',cat:'World',range:'B3–E6',color:'#99bb44',osc:'sine',    a:.1,  d:.1, s:.8, r:.7,  fx:'vibrato'},
+  {id:'ocarina',     name:'Ocarina',        emoji:'🎵',cat:'World',   range:'B4–G6', color:'#aacc55',osc:'sine',    a:.06, d:.1, s:.8, r:.4,  fx:'reverb'},
+
+  // ── DRUMS & PERCUSSION ─────────────────────────────────────
+  {id:'kick-808',    name:'808 Kick',       emoji:'🥁',cat:'Drums',   range:'C2–G2', color:'#ff3333',osc:'sine',    a:.005,d:.5, s:.0, r:.4,  fx:'dist'},
+  {id:'kick-909',    name:'909 Kick',       emoji:'🥁',cat:'Drums',   range:'C2–G2', color:'#ee2222',osc:'sine',    a:.005,d:.3, s:.0, r:.3,  fx:'dist'},
+  {id:'snare-ac',    name:'Acoustic Snare', emoji:'🥁',cat:'Drums',   range:'C4–A4', color:'#ff6644',osc:'square',  a:.005,d:.15,s:.0, r:.2,  fx:'reverb'},
+  {id:'snare-808',   name:'808 Snare',      emoji:'🥁',cat:'Drums',   range:'C4–A4', color:'#ff5533',osc:'square',  a:.005,d:.2, s:.0, r:.25, fx:'reverb'},
+  {id:'hihat-cl',    name:'Closed Hi-Hat',  emoji:'🥁',cat:'Drums',   range:'F5–A5', color:'#ffaa00',osc:'square',  a:.002,d:.05,s:.0, r:.05, fx:'reverb'},
+  {id:'hihat-op',    name:'Open Hi-Hat',    emoji:'🥁',cat:'Drums',   range:'F5–A5', color:'#ffcc00',osc:'square',  a:.002,d:.3, s:.0, r:.25, fx:'reverb'},
+  {id:'crash',       name:'Crash Cymbal',   emoji:'🥁',cat:'Drums',   range:'A5–C6', color:'#ffdd44',osc:'sawtooth',a:.002,d:1.5,s:.0, r:1.0, fx:'reverb'},
+  {id:'ride',        name:'Ride Cymbal',    emoji:'🥁',cat:'Drums',   range:'D5–F5', color:'#eecc33',osc:'square',  a:.002,d:.8, s:.0, r:.5,  fx:'reverb'},
+  {id:'tom-hi',      name:'High Tom',       emoji:'🥁',cat:'Drums',   range:'G4–B4', color:'#ff7766',osc:'sine',    a:.005,d:.25,s:.0, r:.2,  fx:'reverb'},
+  {id:'tom-mid',     name:'Mid Tom',        emoji:'🥁',cat:'Drums',   range:'D4–F4', color:'#ff6655',osc:'sine',    a:.005,d:.3, s:.0, r:.25, fx:'reverb'},
+  {id:'tom-floor',   name:'Floor Tom',      emoji:'🥁',cat:'Drums',   range:'A3–C4', color:'#ff5544',osc:'sine',    a:.005,d:.4, s:.0, r:.3,  fx:'reverb'},
+  {id:'clap-808',    name:'808 Clap',       emoji:'🥁',cat:'Drums',   range:'C4–A4', color:'#ff88aa',osc:'square',  a:.002,d:.1, s:.0, r:.15, fx:'reverb'},
+  {id:'clap-ac',     name:'Acoustic Clap',  emoji:'🥁',cat:'Drums',   range:'C4–A4', color:'#ff99bb',osc:'square',  a:.002,d:.08,s:.0, r:.1,  fx:'reverb'},
+  {id:'cowbell',     name:'Cowbell',        emoji:'🐄',cat:'Drums',   range:'E4–A4', color:'#ffbb55',osc:'square',  a:.002,d:.5, s:.0, r:.3,  fx:'dist'},
+  {id:'shaker',      name:'Shaker',         emoji:'🥁',cat:'Drums',   range:'C5–G5', color:'#ccaa44',osc:'square',  a:.002,d:.1, s:.0, r:.08, fx:'reverb'},
+  {id:'tambourine',  name:'Tambourine',     emoji:'🥁',cat:'Drums',   range:'D5–G5', color:'#ddbb55',osc:'triangle',a:.002,d:.2, s:.0, r:.12, fx:'reverb'},
+  {id:'djembe',      name:'Djembe',         emoji:'🥁',cat:'Drums',   range:'C3–C5', color:'#cc5533',osc:'sine',    a:.005,d:.3, s:.0, r:.25, fx:'reverb'},
+  {id:'congas',      name:'Congas',         emoji:'🥁',cat:'Drums',   range:'G3–D5', color:'#cc4422',osc:'sine',    a:.005,d:.4, s:.0, r:.3,  fx:'reverb'},
+  {id:'bongos',      name:'Bongos',         emoji:'🥁',cat:'Drums',   range:'C4–A4', color:'#bb3311',osc:'sine',    a:.005,d:.25,s:.0, r:.2,  fx:'reverb'},
+  {id:'tabla',       name:'Tabla',          emoji:'🥁',cat:'Drums',   range:'C4–C5', color:'#aa4422',osc:'sine',    a:.005,d:.35,s:.0, r:.25, fx:'reverb'},
+  {id:'marimba',     name:'Marimba',        emoji:'🎵',cat:'Drums',   range:'C3–C7', color:'#7ec8e3',osc:'sine',    a:.005,d:.4, s:.0, r:.5,  fx:'reverb'},
+  {id:'xylophone',   name:'Xylophone',      emoji:'🎵',cat:'Drums',   range:'F3–C8', color:'#66ccee',osc:'sine',    a:.005,d:.3, s:.0, r:.4,  fx:'reverb'},
+  {id:'glockenspiel',name:'Glockenspiel',   emoji:'🎵',cat:'Drums',   range:'G5–C8', color:'#44aadd',osc:'sine',    a:.005,d:.5, s:.0, r:.6,  fx:'reverb'},
+  {id:'timpani',     name:'Timpani',        emoji:'🥁',cat:'Drums',   range:'D2–A3', color:'#9955aa',osc:'sine',    a:.01, d:.8, s:.0, r:.6,  fx:'reverb'},
+  {id:'bass-drum',   name:'Orchestral Bass Drum',emoji:'🥁',cat:'Drums',range:'C2–E3',color:'#774499',osc:'sine',  a:.01, d:.6, s:.0, r:.5,  fx:'reverb'},
+];
+
+/* ─── Derived data ─────────────────────────────────────────── */
+const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const INST_CATS=[...new Set(INSTS.map(i=>i.cat))];
+
+/* ─── Synth object pool — avoids GC pressure with 100 instruments ──── */
+const SYNTH_POOL = {};
+function getSynth(inst){
+  /* Return cached synth or build and cache a new one.
+     Each instrument gets its own synth node graph, disposed on session end. */
+  if(SYNTH_POOL[inst.id]) return SYNTH_POOL[inst.id];
+  const base=new Tone.Synth({
+    oscillator:{type:inst.osc},
+    envelope:{attack:inst.a,decay:inst.d,sustain:inst.s,release:inst.r}
+  });
+  // Build effect chain appropriate to the instrument's sonic profile
+  if(inst.fx==='vibrato'){
+    const vib=new Tone.Vibrato({frequency:5,depth:.08});
+    const rev=new Tone.Reverb({decay:2.5,wet:.3});
+    base.chain(vib,rev,Tone.Destination);
+  } else if(inst.fx==='chorus'){
+    const cho=new Tone.Chorus({frequency:3,delayTime:2.5,depth:.4,wet:.4});
+    const rev=new Tone.Reverb({decay:1.5,wet:.2});
+    base.chain(cho,rev,Tone.Destination);
+  } else if(inst.fx==='dist'){
+    const dis=new Tone.Distortion({distortion:.15,wet:.2});
+    const rev=new Tone.Reverb({decay:1,wet:.15});
+    base.chain(dis,rev,Tone.Destination);
+  } else {
+    const rev=new Tone.Reverb({decay:1.8,wet:.25});
+    base.chain(rev,Tone.Destination);
+  }
+  SYNTH_POOL[inst.id]=base;
+  return base;
+}
+
+/* ============================================================
+   APPLICATION STATE — all original fields preserved + new additions
+   ============================================================ */
+const S = {
+  view:'login',
+  // Draw-to-Tune state
+  selInst:null, synth:null, instCfg:null,
+  tool:'draw', drawing:false,
+  recording:false, recorder:null, chunks:[],
+  curNote:null, drawHist:[], drawnTunes:[],
+  // Instrument filter state
+  instSearch:'', instCatFilter:'All',
+  // Library toggle
+  libMode:'tunes', // 'tunes' | 'beats'
+  libSearch:'',
+  // DAW state (all original fields preserved)
+  daw:{
+    playing:false, bpm:120, playheadX:0,
+    tracks:[], clips:[], selClip:null,
+    pps:80, tlW:4000, trkH:72, rulerH:28, raf:null,
+    // NEW: clip drag state for double-click gesture
+    dragClip:null, dragOffX:0, dragOffY:0, isDragging:false,
+    dragOrigTrack:0,
+  }
+};
+
+/* ============================================================
+   VIEW ROUTER
+   ============================================================ */
+function showView(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  S.view=v;
+  if(v==='instruments') renderInsts();
+  if(v==='daw'){renderTimeline();renderTrkHdrs();updateDrawnList();}
+}
+
+/* ============================================================
+   INSTRUMENT SELECTOR — 100 instruments, searchable + filterable
+   ============================================================ */
+function renderInsts(){
+  // Build category filter buttons
+  const filterWrap=document.getElementById('inst-filters');
+  filterWrap.innerHTML=['All',...INST_CATS].map(c=>`
+    <button class="inst-filter${S.instCatFilter===c?' on':''}" onclick="setCatFilter('${c}')">${c}</button>
+  `).join('');
+
+  // Apply search + category filter
+  const q=S.instSearch.toLowerCase();
+  const filtered=INSTS.filter(i=>{
+    const catMatch=S.instCatFilter==='All'||i.cat===S.instCatFilter;
+    const nameMatch=!q||i.name.toLowerCase().includes(q)||i.fam?.toLowerCase().includes(q)||i.cat.toLowerCase().includes(q);
+    return catMatch&&nameMatch;
+  });
+
+  document.getElementById('inst-count').textContent=filtered.length+' instrument'+(filtered.length!==1?'s':'');
+
+  // Category badge colors
+  const catColors={Keyboard:'#00e5ff',Strings:'#ff8c42',Brass:'#ffd700',Wind:'#b47dff',World:'#00ff88',Drums:'#ff3b3b'};
+
+  document.getElementById('inst-grid').innerHTML=filtered.map(inst=>`
+    <div class="inst-card${S.selInst===inst.id?' sel':''}" onclick="selInst('${inst.id}',this)">
+      <span class="inst-emoji">${inst.emoji}</span>
+      <div class="inst-name">${inst.name}</div>
+      <div class="inst-fam">${inst.cat}</div>
+      <div class="inst-range">${inst.range}</div>
+      <span class="inst-cat-badge" style="color:${catColors[inst.cat]||'#888'};border-color:${(catColors[inst.cat]||'#888')}44;background:${(catColors[inst.cat]||'#888')}11">${inst.cat}</span>
+    </div>`).join('');
+}
+
+function setCatFilter(cat){
+  S.instCatFilter=cat;
+  renderInsts();
+}
+
+function filterInsts(){
+  S.instSearch=document.getElementById('inst-search').value;
+  renderInsts();
+}
+
+function selInst(id,el){
+  S.selInst=id;
+  document.querySelectorAll('.inst-card').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('ld-inst-btn').disabled=false;
+  const inst=INSTS.find(i=>i.id===id);
+  document.getElementById('inst-stat').textContent='Selected: '+inst.name+' ('+inst.cat+')';
+}
+
+/* ── Load selected instrument — uses pool for O(1) retrieval ── */
+async function loadInstrument(){
+  if(!S.selInst) return;
+  const inst=INSTS.find(i=>i.id===S.selInst);
+  showLD('Loading '+inst.name,'Initializing Tone.js + effect chain...');
+  setLD(20,'Starting AudioContext...');
+  await Tone.start();
+  setLD(60,'Building synth from object pool...');
+
+  /* Get or create synth via pool — prevents memory explosion with 100 instruments */
+  S.synth=getSynth(inst);
+  S.instCfg=inst;
+
+  setLD(100,'Ready!');
+  await sleep(250);
+  hideLD();
+  showView('draw');
+  document.getElementById('draw-inst-lbl').textContent=inst.name.toUpperCase()+' · '+inst.cat;
+  initCanvas();
+  notify(inst.name+' loaded — draw to play!','ok');
+}
+
+/* ============================================================
+   DRAW-TO-TUNE CANVAS ENGINE (all original logic preserved)
+   Y-axis maps to MIDI pitch across 2 octaves.
+   ============================================================ */
+let dCtx,pCtx;
+
+function initCanvas(){
+  const cv=document.getElementById('draw-canvas');
+  const pr=document.getElementById('pitch-ruler');
+  function resize(){
+    const p=cv.parentElement;
+    cv.width=p.clientWidth-52; cv.height=p.clientHeight;
+    pr.width=52; pr.height=p.clientHeight;
+    dCtx=cv.getContext('2d'); pCtx=pr.getContext('2d');
+    drawPitchRuler();
+    restoreDrawing(); // reload saved drawing from localStorage
+  }
+  resize();
+  window.onresize=resize;
+  cv.onmousedown=dsStart; cv.onmousemove=dsMove;
+  cv.onmouseup=dsEnd; cv.onmouseleave=dsEnd;
+  cv.addEventListener('touchstart',e=>{e.preventDefault();dsStart(t2m(e));},{passive:false});
+  cv.addEventListener('touchmove', e=>{e.preventDefault();dsMove(t2m(e));},{passive:false});
+  cv.addEventListener('touchend',  e=>{e.preventDefault();dsEnd();},{passive:false});
+}
+
+function t2m(e){const t=e.touches[0];return{clientX:t.clientX,clientY:t.clientY};}
+
+function dsStart(e){
+  if(S.tool!=='draw') return;
+  S.drawing=true; S.drawHist=[];
+  const{x,y}=cpos(e); playAtY(y); dot(x,y);
+}
+function dsMove(e){
+  const cv=document.getElementById('draw-canvas');
+  const{x,y}=cpos(e);
+  const oct=parseInt(document.getElementById('oct-sel').value);
+  const n=yToNote(y,cv.height,oct);
+  document.getElementById('pitch-disp').textContent=Tone.Frequency(n).toFrequency().toFixed(1)+' Hz';
+  document.getElementById('note-disp').textContent=n;
+  if(!S.drawing) return;
+  if(S.tool==='erase'){erase(x,y);return;}
+  playAtY(y);
+  if(S.drawHist.length>0){const l=S.drawHist[S.drawHist.length-1];line(l.x,l.y,x,y);}
+  dot(x,y); S.drawHist.push({x,y});
+}
+function dsEnd(){
+  S.drawing=false;
+  if(S.synth){try{S.synth.triggerRelease();}catch(err){}}
+  S.curNote=null; S.drawHist=[];
+  // Auto-save drawing snapshot to localStorage
+  saveDrawingToLS();
+}
+function cpos(e){
+  const r=document.getElementById('draw-canvas').getBoundingClientRect();
+  return{x:e.clientX-r.left,y:e.clientY-r.top};
+}
+function yToNote(y,h,oct){
+  /* Map Y position (0=top=high, h=bottom=low) to MIDI note name.
+     Covers 2 octaves = 24 semitones. */
+  const semi=24;
+  const idx=Math.floor((1-y/h)*semi);
+  const cl=Math.max(0,Math.min(semi-1,idx));
+  return NOTES[cl%12]+(oct+Math.floor(cl/12));
+}
+function playAtY(y){
+  if(!S.synth) return;
+  const cv=document.getElementById('draw-canvas');
+  const n=yToNote(y,cv.height,parseInt(document.getElementById('oct-sel').value));
+  if(n!==S.curNote){
+    // Smoothly re-trigger only when note changes — no repeated attacks on same note
+    try{S.synth.triggerRelease();S.synth.triggerAttack(n);S.curNote=n;}catch(err){}
+  }
+}
+function dot(x,y){
+  if(!dCtx) return;
+  const b=parseInt(document.getElementById('brush').value);
+  const c=S.instCfg?S.instCfg.color:'#00e5ff';
+  dCtx.beginPath();dCtx.arc(x,y,b/2,0,Math.PI*2);dCtx.fillStyle=c;dCtx.fill();
+}
+function line(x1,y1,x2,y2){
+  if(!dCtx) return;
+  const b=parseInt(document.getElementById('brush').value);
+  const c=S.instCfg?S.instCfg.color:'#00e5ff';
+  dCtx.beginPath();dCtx.moveTo(x1,y1);dCtx.lineTo(x2,y2);
+  dCtx.strokeStyle=c;dCtx.lineWidth=b;dCtx.lineCap='round';dCtx.stroke();
+}
+function erase(x,y){
+  if(!dCtx) return;
+  const b=parseInt(document.getElementById('brush').value)*4;
+  dCtx.clearRect(x-b/2,y-b/2,b,b);
+}
+function clearDraw(){
+  if(dCtx){const cv=document.getElementById('draw-canvas');dCtx.clearRect(0,0,cv.width,cv.height);}
+  localStorage.removeItem('omni_drawing');
+  notify('Canvas cleared','ok');
+}
+function drawPitchRuler(){
+  const cv=document.getElementById('pitch-ruler');
+  if(!pCtx) return;
+  pCtx.fillStyle='#14171c';pCtx.fillRect(0,0,cv.width,cv.height);
+  const oct=parseInt(document.getElementById('oct-sel').value);
+  const semi=24;const nH=cv.height/semi;
+  for(let i=0;i<semi;i++){
+    const idx=semi-1-i;const o=oct+Math.floor(i/12);const nm=NOTES[i%12];
+    const isB=nm.includes('#');const y=idx*nH;
+    pCtx.fillStyle=isB?'#1a1e25':'#20252e';pCtx.fillRect(0,y,cv.width,nH-1);
+    pCtx.fillStyle=isB?'#4a5568':'#8892a4';pCtx.font='9px Space Mono,monospace';
+    pCtx.textAlign='right';pCtx.fillText(nm+o,cv.width-4,y+nH/2+4);
+    pCtx.fillStyle='#2a3142';pCtx.fillRect(0,y+nH-1,cv.width,1);
+  }
+}
+function setTool(t){
+  S.tool=t;
+  document.getElementById('draw-canvas').style.cursor=t==='erase'?'cell':'crosshair';
+  ['draw','erase'].forEach(x=>document.getElementById('tb-'+x).classList.remove('act'));
+  document.getElementById('tb-'+t).classList.add('act');
+}
+function playbackDraw(){notify('Draw while recording to capture audio, then Save to PC or Send to Editor.','ok');}
+
+/* ── localStorage persistence for drawings ──────────────────── */
+function saveDrawingToLS(){
+  /* Saves canvas PNG data URL to localStorage keyed by instrument */
+  try{
+    const cv=document.getElementById('draw-canvas');
+    if(!cv) return;
+    const key='omni_drawing'+(S.instCfg?'_'+S.instCfg.id:'');
+    localStorage.setItem(key,cv.toDataURL());
+  }catch(e){}
+}
+function restoreDrawing(){
+  try{
+    const key='omni_drawing'+(S.instCfg?'_'+S.instCfg.id:'');
+    const data=localStorage.getItem(key);
+    if(!data||!dCtx) return;
+    const img=new Image();
+    img.onload=()=>dCtx.drawImage(img,0,0);
+    img.src=data;
+  }catch(e){}
+}
+
+/* ============================================================
+   RECORDING — MediaRecorder captures Tone.js output stream
+   (all original logic preserved)
+   ============================================================ */
+async function toggleRec(){if(S.recording)stopRec();else startRec();}
+async function startRec(){
+  await Tone.start();
+  const ctx=Tone.getContext().rawContext;
+  const dest=ctx.createMediaStreamDestination();
+  Tone.Destination.connect(dest);
+  S.chunks=[];
+  S.recorder=new MediaRecorder(dest.stream,{mimeType:'audio/webm'});
+  S.recorder.ondataavailable=e=>{if(e.data.size>0)S.chunks.push(e.data);};
+  S.recorder.start(100);
+  S.recording=true;
+  document.getElementById('rec-btn').classList.add('act');
+  document.getElementById('rec-btn').textContent='⏹ Stop';
+  document.getElementById('rec-dot').classList.add('rec');
+  document.getElementById('rec-stat').textContent='Recording...';
+}
+function stopRec(){
+  if(!S.recorder) return;
+  S.recorder.stop();
+  S.recording=false;
+  document.getElementById('rec-btn').classList.remove('act');
+  document.getElementById('rec-btn').textContent='⏺ Record';
+  document.getElementById('rec-dot').classList.remove('rec');
+  document.getElementById('rec-stat').textContent='Recorded — ready to save';
+}
+async function saveDrawn(){
+  if(!S.chunks||!S.chunks.length){notify('Nothing recorded. Press Record, draw, then Save.','err');return;}
+  const b=new Blob(S.chunks,{type:'audio/webm'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(b);
+  a.download=`drawn-${S.instCfg?.name||'tune'}-${Date.now()}.webm`;
+  a.click();
+  notify('Saved to PC!','ok');
+}
+async function sendToEditor(){
+  if(!S.chunks||!S.chunks.length){notify('Nothing recorded. Record, draw, then Send.','err');return;}
+  const b=new Blob(S.chunks,{type:'audio/webm'});
+  const name=`${S.instCfg?.name||'Drawn Tune'} — ${new Date().toLocaleTimeString()}`;
+  try{
+    const ab=await b.arrayBuffer();
+    const ac=new AudioContext();
+    const buf=await ac.decodeAudioData(ab);
+    S.drawnTunes.push({name,buf,url:URL.createObjectURL(b)});
+    updateDrawnList();
+    saveDAWState(); // persist
+    notify('"'+name+'" sent to Pro Editor!','ok');
+  }catch(e){notify('Could not decode audio.','err');}
+}
+function updateDrawnList(){
+  const list=document.getElementById('drawn-list');
+  const emp=document.getElementById('drawn-empty');
+  if(!S.drawnTunes.length){if(emp)emp.style.display='';return;}
+  if(emp)emp.style.display='none';
+  list.innerHTML=S.drawnTunes.map((t,i)=>`
+    <div class="sb-item">
+      <span class="sb-ico">🎵</span>
+      <span class="sb-nm" title="${t.name}">${t.name}</span>
+      <button class="sb-use" onclick="addDrawnToTl(${i})">+Add</button>
+    </div>`).join('');
+}
+
+/* ============================================================
+   DAW ENGINE — all original logic preserved + extensions
+   ============================================================ */
+function initDAW(){
+  if(S.daw.tracks.length) return;
+  // Restore from localStorage if available
+  if(!restoreDAWState()){
+    addTrack('Lead Melody');
+    addTrack('Rhythm');
+    addTrack('Bass');
+  }
+  populateSamples();
+}
+
+function addTrack(name){
+  const idx=S.daw.tracks.length;
+  const cols=['#00e5ff','#00ff88','#ffb300','#b47dff','#ff6b6b','#ff8c42','#ff3b3b','#e8a0bf'];
+  S.daw.tracks.push({
+    name:name||'Track '+(idx+1), muted:false, solo:false, vol:0.8,
+    color:cols[idx%cols.length],
+    gain:new Tone.Volume(0).toDestination(),
+  });
+  renderTrkHdrs(); renderTimeline();
+  saveDAWState();
+}
+
+/* NEW: Delete a track and all its clips */
+function deleteTrack(i){
+  // Remove all clips on this track
+  S.daw.clips=S.daw.clips.filter(c=>c.trackIdx!==i);
+  // Re-index clips on tracks above the deleted one
+  S.daw.clips.forEach(c=>{if(c.trackIdx>i)c.trackIdx--;});
+  // Dispose gain node to prevent memory leak
+  try{S.daw.tracks[i].gain.dispose();}catch(e){}
+  S.daw.tracks.splice(i,1);
+  renderTrkHdrs(); renderTimeline();
+  saveDAWState();
+  notify('Track deleted','ok');
+}
+
+function renderTrkHdrs(){
+  const hdrs=document.getElementById('trk-hdrs');
+  hdrs.innerHTML='<div class="trk-hdr-top"><span class="ruler-lbl">TRACKS</span></div>';
+  S.daw.tracks.forEach((t,i)=>{
+    const d=document.createElement('div');
+    d.className='trk-hdr';d.style.height=S.daw.trkH+'px';
+    d.innerHTML=`
+      <div class="trk-nm" style="color:${t.color}">${t.name}</div>
+      <div class="trk-ctrls">
+        <button class="tc-btn m${t.muted?' on':''}" onclick="togMute(${i})">M</button>
+        <button class="tc-btn s${t.solo?' on':''}" onclick="togSolo(${i})">S</button>
+        <button class="tc-btn del" onclick="deleteTrack(${i})" title="Delete track">🗑</button>
+      </div>
+      <div class="trk-vol">
+        <span class="v-lbl">VOL</span>
+        <input type="range" class="v-sl" min="0" max="1" step="0.01" value="${t.vol}" oninput="setVol(${i},this.value)">
+        <span class="v-val" id="vv${i}">${Math.round(t.vol*100)}%</span>
+      </div>`;
+    hdrs.appendChild(d);
+  });
+}
+
+function togMute(i){const t=S.daw.tracks[i];t.muted=!t.muted;if(t.gain)t.gain.mute=t.muted;renderTrkHdrs();saveDAWState();}
+function togSolo(i){
+  S.daw.tracks[i].solo=!S.daw.tracks[i].solo;
+  const any=S.daw.tracks.some(t=>t.solo);
+  S.daw.tracks.forEach(t=>{if(t.gain)t.gain.mute=any?!t.solo:t.muted;});
+  renderTrkHdrs();saveDAWState();
+}
+function setVol(i,v){
+  S.daw.tracks[i].vol=parseFloat(v);
+  if(S.daw.tracks[i].gain)S.daw.tracks[i].gain.volume.value=Tone.gainToDb(parseFloat(v));
+  document.getElementById('vv'+i).textContent=Math.round(v*100)+'%';
+  saveDAWState();
+}
+function setBPM(v){S.daw.bpm=parseInt(v);Tone.Transport.bpm.value=S.daw.bpm;saveDAWState();}
+
+/* ============================================================
+   TIMELINE CANVAS — ruler, lanes, clips, playhead (original preserved)
+   ============================================================ */
+let tlCtx;
+function renderTimeline(){
+  const cv=document.getElementById('timeline-canvas');
+  const sc=document.getElementById('tl-scroll');
+  const daw=S.daw;
+  cv.width=Math.max(daw.tlW,sc.clientWidth||800);
+  cv.height=daw.rulerH+daw.tracks.length*daw.trkH;
+  tlCtx=cv.getContext('2d');
+  drawTL();
+  // Bind all event handlers (overwritten each render is fine — canvas events are direct)
+  cv.onmousedown=tlMouseDown;
+  cv.ondblclick=tlDblClick;
+  cv.oncontextmenu=tlRightClick;
+}
+
+function drawTL(){
+  if(!tlCtx) return;
+  const cv=document.getElementById('timeline-canvas');
+  const daw=S.daw;
+  const W=cv.width,H=cv.height;
+  tlCtx.fillStyle='#0e1014';tlCtx.fillRect(0,0,W,H);
+  tlCtx.fillStyle='#080a0c';tlCtx.fillRect(0,0,W,daw.rulerH);
+  // Ruler ticks
+  const bw=daw.pps/(daw.bpm/60);
+  for(let b=0;b*bw<W;b++){
+    const x=b*bw,iM=(b%4===0);
+    tlCtx.fillStyle=iM?'#3a4560':'#2a3142';
+    tlCtx.fillRect(x,iM?0:daw.rulerH-8,1,iM?daw.rulerH:8);
+    if(iM){tlCtx.fillStyle='#8892a4';tlCtx.font='9px Space Mono,monospace';tlCtx.textAlign='left';tlCtx.fillText(Math.floor(b/4)+1,x+3,16);}
+  }
+  // Track lanes
+  S.daw.tracks.forEach((t,i)=>{
+    const y=daw.rulerH+i*daw.trkH;
+    tlCtx.fillStyle=i%2?'#131619':'#14171c';tlCtx.fillRect(0,y,W,daw.trkH);
+    for(let b=0;b*bw<W;b++){
+      tlCtx.fillStyle=(b%4===0)?'rgba(58,69,96,.4)':'rgba(42,49,66,.25)';
+      tlCtx.fillRect(b*bw,y,1,daw.trkH);
+    }
+    tlCtx.fillStyle='#1e2330';tlCtx.fillRect(0,y+daw.trkH-1,W,1);
+  });
+  // Clips
+  S.daw.clips.forEach(c=>drawClip(c,c===daw.selClip));
+  // Drag ghost
+  if(daw.isDragging&&daw.dragClip){
+    const c=daw.dragClip;
+    tlCtx.globalAlpha=.5;
+    tlCtx.strokeStyle='#ffffff';tlCtx.lineWidth=2;
+    tlCtx.setLineDash([4,4]);
+    tlCtx.beginPath();
+    if(tlCtx.roundRect)tlCtx.roundRect(c.startPx,daw.rulerH+c.trackIdx*daw.trkH+4,c.widthPx,daw.trkH-8,3);
+    else tlCtx.rect(c.startPx,daw.rulerH+c.trackIdx*daw.trkH+4,c.widthPx,daw.trkH-8);
+    tlCtx.stroke();tlCtx.setLineDash([]);tlCtx.globalAlpha=1;
+  }
+  // Playhead
+  const px=daw.playheadX;
+  tlCtx.fillStyle='#00e5ff';tlCtx.fillRect(px-1,0,2,H);
+  tlCtx.beginPath();tlCtx.moveTo(px-6,0);tlCtx.lineTo(px+6,0);tlCtx.lineTo(px,10);tlCtx.fillStyle='#00e5ff';tlCtx.fill();
+}
+
+function drawClip(c,sel){
+  const daw=S.daw;
+  const t=daw.tracks[c.trackIdx];if(!t) return;
+  const y=daw.rulerH+c.trackIdx*daw.trkH+4;
+  const h=daw.trkH-8;const x=c.startPx;const w=Math.max(c.widthPx,40);
+  tlCtx.globalAlpha=sel?.35:.18;tlCtx.fillStyle=t.color;
+  tlCtx.beginPath();if(tlCtx.roundRect)tlCtx.roundRect(x,y,w,h,3);else tlCtx.rect(x,y,w,h);
+  tlCtx.fill();tlCtx.globalAlpha=1;
+  tlCtx.strokeStyle=sel?'#ffffff':t.color;tlCtx.lineWidth=sel?1.5:1;
+  tlCtx.beginPath();if(tlCtx.roundRect)tlCtx.roundRect(x,y,w,h,3);else tlCtx.rect(x,y,w,h);
+  tlCtx.stroke();
+  if(c.buf)drawWave(c,x,y,w,h,t.color);
+  tlCtx.fillStyle=t.color;tlCtx.font='10px Barlow Condensed,sans-serif';tlCtx.textAlign='left';
+  tlCtx.fillText(c.label||'Audio',x+5,y+14);
+  if(c.gain&&c.gain!==0){
+    tlCtx.fillStyle=c.gain>0?'#00ff88':'#ff3b3b';
+    tlCtx.font='9px Space Mono';
+    tlCtx.fillText((c.gain>0?'+':'')+c.gain+'dB',x+5,y+h-4);
+  }
+  // Speed indicator
+  if(c.speed&&c.speed!==1){
+    tlCtx.fillStyle='#ffb300';tlCtx.font='9px Space Mono';
+    tlCtx.fillText(c.speed+'×',x+w-30,y+h-4);
+  }
+}
+
+function drawWave(c,x,y,w,h,color){
+  try{
+    const d=c.buf.getChannelData(0);const step=Math.floor(d.length/w);const mid=y+h/2;
+    tlCtx.strokeStyle=color;tlCtx.lineWidth=1;tlCtx.globalAlpha=.45;tlCtx.beginPath();
+    for(let i=0;i<w;i++){
+      const v=d[i*step]||0;const bh=Math.abs(v)*(h/2-4);
+      tlCtx.moveTo(x+i,mid-bh);tlCtx.lineTo(x+i,mid+bh);
+    }
+    tlCtx.stroke();tlCtx.globalAlpha=1;
+  }catch(e){}
+}
+
+/* ============================================================
+   DAW PLAYBACK (all original logic preserved)
+   Tone.Transport.schedule() queues AudioBufferSourceNode at offset.
+   ============================================================ */
+let activeSrcs=[];
+function dawToggle(){S.daw.playing?dawPause():dawPlay();}
+async function dawPlay(){
+  await Tone.start();
+  Tone.Transport.bpm.value=S.daw.bpm;
+  S.daw.playing=true;
+  document.getElementById('play-ico').innerHTML='<rect x="3" y="2" width="4" height="12" rx="1"/><rect x="9" y="2" width="4" height="12" rx="1"/>';
+  document.getElementById('play-btn').classList.add('playing');
+  scheduleSrcs();Tone.Transport.start();animPH();
+}
+function dawPause(){
+  Tone.Transport.pause();S.daw.playing=false;
+  document.getElementById('play-ico').innerHTML='<polygon points="4,2 14,8 4,14"/>';
+  document.getElementById('play-btn').classList.remove('playing');
+  cancelAnimationFrame(S.daw.raf);stopSrcs();
+}
+function dawStop(){
+  Tone.Transport.stop();Tone.Transport.seconds=0;S.daw.playing=false;S.daw.playheadX=0;
+  document.getElementById('play-ico').innerHTML='<polygon points="4,2 14,8 4,14"/>';
+  document.getElementById('play-btn').classList.remove('playing');
+  cancelAnimationFrame(S.daw.raf);stopSrcs();drawTL();
+  document.getElementById('t-time').textContent='0:00.000';
+}
+function dawRewind(){Tone.Transport.stop();Tone.Transport.seconds=0;S.daw.playheadX=0;drawTL();}
+function stopSrcs(){activeSrcs.forEach(s=>{try{s.stop();}catch(e){}});activeSrcs=[];}
+function scheduleSrcs(){
+  /* Schedule each clip's AudioBuffer onto the Tone.Transport timeline.
+     Respects per-track mute/solo, per-clip gain, and playback speed. */
+  stopSrcs();Tone.Transport.cancel();
+  const daw=S.daw;const anySolo=daw.tracks.some(t=>t.solo);
+  daw.clips.forEach(c=>{
+    if(!c.buf) return;
+    const t=daw.tracks[c.trackIdx];
+    if(!t||t.muted||(anySolo&&!t.solo)) return;
+    const startT=c.startPx/daw.pps;
+    Tone.Transport.schedule(time=>{
+      const ac=Tone.getContext().rawContext;
+      const src=ac.createBufferSource();src.buffer=c.buf;src.playbackRate.value=c.speed||1;
+      const gn=ac.createGain();gn.gain.value=Tone.dbToGain(c.gain||0)*t.vol;
+      src.connect(gn);gn.connect(ac.destination);src.start(time);activeSrcs.push(src);
+    },startT);
+  });
+}
+function animPH(){
+  const daw=S.daw;
+  function tick(){
+    if(!daw.playing) return;
+    const secs=Tone.Transport.seconds;daw.playheadX=secs*daw.pps;
+    const m=Math.floor(secs/60),s=Math.floor(secs%60),ms=Math.floor((secs%1)*1000);
+    document.getElementById('t-time').textContent=m+':'+String(s).padStart(2,'0')+'.'+String(ms).padStart(3,'0');
+    const sc=document.getElementById('tl-scroll');
+    if(daw.playheadX>sc.scrollLeft+sc.clientWidth-100)sc.scrollLeft=daw.playheadX-100;
+    drawTL();daw.raf=requestAnimationFrame(tick);
+  }
+  daw.raf=requestAnimationFrame(tick);
+}
+
+/* ============================================================
+   TIMELINE INTERACTIONS
+   Left-click ruler = scrub playhead.
+   Left-click clip = select.
+   Double-click clip = enter drag mode (move horizontally + vertically).
+   Right-click clip = context menu.
+   ============================================================ */
+function getCanvasXY(e){
+  const cv=document.getElementById('timeline-canvas');
+  const sc=document.getElementById('tl-scroll');
+  const r=cv.getBoundingClientRect();
+  return{x:e.clientX-r.left+sc.scrollLeft, y:e.clientY-r.top};
+}
+function clipAt(x,y){
+  const daw=S.daw;
+  const ti=Math.floor((y-daw.rulerH)/daw.trkH);
+  if(ti<0||ti>=daw.tracks.length) return null;
+  return daw.clips.find(c=>c.trackIdx===ti&&x>=c.startPx&&x<=c.startPx+c.widthPx)||null;
+}
+
+function tlMouseDown(e){
+  e.preventDefault();
+  const{x,y}=getCanvasXY(e);
+  const daw=S.daw;
+  // Ruler scrub
+  if(y<daw.rulerH){
+    daw.playheadX=x;Tone.Transport.seconds=x/daw.pps;drawTL();
+    const cv=document.getElementById('timeline-canvas');
+    const sc=document.getElementById('tl-scroll');
+    const r=cv.getBoundingClientRect();
+    document.onmousemove=me=>{
+      const nx=me.clientX-r.left+sc.scrollLeft;
+      daw.playheadX=Math.max(0,nx);Tone.Transport.seconds=daw.playheadX/daw.pps;drawTL();
+    };
+    document.onmouseup=()=>{document.onmousemove=null;document.onmouseup=null;};
+    return;
+  }
+  const clicked=clipAt(x,y);
+  if(clicked){daw.selClip=clicked;drawTL();}
+}
+
+/* NEW: Double-click on a clip to initiate drag-to-move gesture.
+   User can then move mouse horizontally (time) or vertically (track) to reposition.
+   Release mouse to commit. Tone.js scheduling updates automatically on drop. */
+function tlDblClick(e){
+  e.preventDefault();
+  const{x,y}=getCanvasXY(e);
+  const daw=S.daw;
+  const clicked=clipAt(x,y);
+  if(!clicked) return;
+
+  // Enter drag mode
+  daw.dragClip=clicked;
+  daw.dragOffX=x-clicked.startPx; // offset within clip so it doesn't jump
+  daw.dragOrigTrack=clicked.trackIdx;
+  daw.isDragging=true;
+
+  const cv=document.getElementById('timeline-canvas');
+  cv.classList.add('dragging');
+  const sc=document.getElementById('tl-scroll');
+  const r=cv.getBoundingClientRect();
+
+  document.onmousemove=me=>{
+    if(!daw.isDragging) return;
+    const mx=me.clientX-r.left+sc.scrollLeft;
+    const my=me.clientY-r.top;
+    // Horizontal: update start time (clamped to 0)
+    daw.dragClip.startPx=Math.max(0,mx-daw.dragOffX);
+    // Vertical: determine new track index
+    const newTi=Math.floor((my-daw.rulerH)/daw.trkH);
+    if(newTi>=0&&newTi<daw.tracks.length){
+      daw.dragClip.trackIdx=newTi;
+    }
+    drawTL();
+  };
+
+  document.onmouseup=()=>{
+    if(daw.isDragging&&daw.dragClip){
+      daw.isDragging=false;
+      cv.classList.remove('dragging');
+      // Snap to 0 if dragged to negative
+      daw.dragClip.startPx=Math.max(0,daw.dragClip.startPx);
+      daw.dragClip=null;
+      // Re-schedule audio with updated positions
+      if(daw.playing){scheduleSrcs();}
+      saveDAWState();
+      drawTL();
+      notify('Clip moved — scheduling updated','ok');
+    }
+    document.onmousemove=null;document.onmouseup=null;
+  };
+}
+
+function tlRightClick(e){
+  e.preventDefault();
+  const{x,y}=getCanvasXY(e);
+  const c=clipAt(x,y);
+  if(!c) return;
+  S.daw.selClip=c;drawTL();showCtx(e.clientX,e.clientY);
+}
+function showCtx(mx,my){
+  const m=document.getElementById('ctx-menu');m.classList.remove('hide');
+  m.style.left=mx+'px';m.style.top=my+'px';
+  document.onmousedown=e=>{if(!m.contains(e.target))hideCtx();};
+}
+function hideCtx(){document.getElementById('ctx-menu').classList.add('hide');document.onmousedown=null;}
+
+document.getElementById('ctx-menu').addEventListener('click',e=>{
+  const a=e.target.dataset.a;const c=S.daw.selClip;if(!c||!a) return;
+  if(a==='trim'){c.widthPx=Math.max(20,c.widthPx*.8);notify('Trimmed','ok');}
+  else if(a==='expand'){c.widthPx*=1.2;notify('Expanded','ok');}
+  else if(a==='stretch-up'){c.speed=(c.speed||1)*1.5;c.widthPx/=1.5;notify('1.5× speed','ok');}
+  else if(a==='stretch-down'){c.speed=(c.speed||1)*.75;c.widthPx/=.75;notify('0.75× speed','ok');}
+  else if(a==='gain-up'){c.gain=(c.gain||0)+3;notify('Gain +3dB','ok');}
+  else if(a==='gain-dn'){c.gain=(c.gain||0)-3;notify('Gain −3dB','ok');}
+  else if(a==='dupe'){
+    // Duplicate clip — offset by a small amount so it's visible
+    const nc={...c,startPx:c.startPx+30};S.daw.clips.push(nc);notify('Clip duplicated','ok');
+  }
+  else if(a==='del'){S.daw.clips=S.daw.clips.filter(x=>x!==c);S.daw.selClip=null;notify('Deleted','ok');}
+  drawTL();hideCtx();saveDAWState();
+});
+
+/* ============================================================
+   AUDIO IMPORT — from PC files
+   ============================================================ */
+async function importAudio(e){
+  const f=e.target.files[0];if(!f) return;
+  showLD('Importing...','Decoding '+f.name);setLD(30,'Reading...');
+  try{
+    const ab=await f.arrayBuffer();
+    const ac=new AudioContext();
+    const buf=await ac.decodeAudioData(ab);
+    setLD(90,'Done!');await sleep(200);hideLD();
+    addToLib({name:f.name,buf});
+    notify('Imported: '+f.name,'ok');
+  }catch(ex){hideLD();notify('Could not decode audio.','err');}
+  e.target.value='';
+}
+function addToLib(item){
+  const list=document.getElementById('sample-lib');
+  const d=document.createElement('div');
+  d.className='sb-item';d._buf=item.buf;
+  d.dataset.name=item.name;d.dataset.lib='tunes';
+  d.innerHTML=`<span class="sb-ico">🎵</span><span class="sb-nm">${item.name.replace(/\.[^.]+$/,'')}</span><button class="sb-use" onclick="addLibItemToTl(this)">+Add</button>`;
+  list.appendChild(d);
+}
+function addLibItemToTl(btn){
+  const li=btn.closest('.sb-item');
+  addClipFromBuf(li._buf,li.querySelector('.sb-nm').textContent);
+}
+function addDrawnToTl(i){
+  const t=S.drawnTunes[i];if(!t) return;
+  addClipFromBuf(t.buf,t.name);
+}
+function addClipFromBuf(buf,label){
+  const daw=S.daw;if(!daw.tracks.length)addTrack();
+  const ti=daw.clips.length%daw.tracks.length;
+  daw.clips.push({trackIdx:ti,startPx:daw.playheadX,widthPx:buf?(buf.duration*daw.pps):160,label,buf,gain:0,speed:1});
+  drawTL();notify('"'+label+'" added to Track '+(ti+1),'ok');saveDAWState();
+}
+
+/* ============================================================
+   LIBRARY TOGGLE — Sample Tunes (100) vs Beats (200)
+   ============================================================ */
+function switchLib(mode){
+  S.libMode=mode;
+  document.getElementById('tog-tunes').classList.toggle('on',mode==='tunes');
+  document.getElementById('tog-beats').classList.toggle('on',mode==='beats');
+  filterLib();
+}
+function filterLib(){
+  S.libSearch=document.getElementById('lib-search').value.toLowerCase();
+  const items=document.querySelectorAll('#sample-lib .sb-item');
+  items.forEach(el=>{
+    const lib=el.dataset.lib||'tunes';
+    const nm=(el.dataset.name||'').toLowerCase();
+    const modeMatch=(S.libMode==='tunes'?lib==='tunes':lib==='beats');
+    const nameMatch=!S.libSearch||nm.includes(S.libSearch);
+    el.style.display=(modeMatch&&nameMatch)?'':'none';
+  });
+}
+
+/* ============================================================
+   BUILT-IN SAMPLE LIBRARY — 100 melodic tunes + 200 beats
+   Samples are procedurally generated AudioBuffers.
+   Each uses a characteristic waveform for that genre/type.
+   ============================================================ */
+
+/* ─── 100 Sample Tune entries ─────────────────────────── */
+const TUNE_SAMPLES=[
+  {n:'Piano Ballad C',     e:'🎹', gen:(sr,d)=>genMelody(sr,d,[261,294,329,349,392],0.3)},
+  {n:'Jazz Walk Bb',       e:'🎵', gen:(sr,d)=>genMelody(sr,d,[233,261,294,311,370],0.25)},
+  {n:'Rhodes Groove',      e:'🎹', gen:(sr,d)=>genMelody(sr,d,[220,261,329,440],0.4)},
+  {n:'Ambient Pad C',      e:'🎛', gen:(sr,d)=>genPad(sr,d,[261,329,392])},
+  {n:'Moog Lead Solo',     e:'🎛', gen:(sr,d)=>genMelody(sr,d,[440,494,523,587,659],0.2)},
+  {n:'Classical Adagio',   e:'🎻', gen:(sr,d)=>genMelody(sr,d,[294,329,349,392,440],0.45)},
+  {n:'Violin Phrase',      e:'🎻', gen:(sr,d)=>genViolin(sr,d)},
+  {n:'Cello Ostinato',     e:'🎻', gen:(sr,d)=>genMelody(sr,d,[98,110,131,147],0.5)},
+  {n:'String Quartet',     e:'🎻', gen:(sr,d)=>genPad(sr,d,[196,261,329,392])},
+  {n:'Harp Arpeggio',      e:'🎵', gen:(sr,d)=>genArp(sr,d,[261,329,392,523])},
+  {n:'Flute Melody',       e:'🎶', gen:(sr,d)=>genMelody(sr,d,[523,587,659,698,784],0.2)},
+  {n:'Oboe Phrase',        e:'🎵', gen:(sr,d)=>genMelody(sr,d,[440,494,523,440,392],0.3)},
+  {n:'Guitar Fingerpick',  e:'🎸', gen:(sr,d)=>genArp(sr,d,[196,247,294,370])},
+  {n:'Acoustic Strum G',   e:'🎸', gen:(sr,d)=>genChord(sr,d,[196,247,294,370,494])},
+  {n:'Clean Funk Rhythm',  e:'🎸', gen:(sr,d)=>genFunk(sr,d)},
+  {n:'Bass Walk Am',       e:'🎸', gen:(sr,d)=>genMelody(sr,d,[110,131,147,165],0.3)},
+  {n:'Trumpet Fanfare',    e:'🎺', gen:(sr,d)=>genMelody(sr,d,[392,440,523,587],0.15)},
+  {n:'Sax Lick F',         e:'🎷', gen:(sr,d)=>genMelody(sr,d,[349,392,440,392,349],0.2)},
+  {n:'Sitar Raga Opening', e:'🎵', gen:(sr,d)=>genMelody(sr,d,[261,277,311,349,391],0.35)},
+  {n:'Oud Modal Phrase',   e:'🪕', gen:(sr,d)=>genMelody(sr,d,[220,247,277,311,370],0.4)},
+  {n:'Koto Pentatonic',    e:'🎵', gen:(sr,d)=>genArp(sr,d,[293,349,440,587,698])},
+  {n:'Erhu Lament',        e:'🎻', gen:(sr,d)=>genMelody(sr,d,[587,659,698,659,587],0.35)},
+  {n:'Steel Drum Pattern', e:'🥁', gen:(sr,d)=>genArp(sr,d,[523,587,659,698])},
+  {n:'Marimba Run',        e:'🎵', gen:(sr,d)=>genArp(sr,d,[392,440,494,523,587])},
+  {n:'Vibraphone Swing',   e:'🎵', gen:(sr,d)=>genArp(sr,d,[349,392,440,523])},
+  {n:'Synth Arp Minor',    e:'🎛', gen:(sr,d)=>genArp(sr,d,[220,261,330,440])},
+  {n:'Synth Arp Major',    e:'🎛', gen:(sr,d)=>genArp(sr,d,[261,329,392,523])},
+  {n:'Dreamy Pad Am',      e:'🎛', gen:(sr,d)=>genPad(sr,d,[220,261,329])},
+  {n:'Orchestral Rise',    e:'🎵', gen:(sr,d)=>genRise(sr,d)},
+  {n:'Celesta Chime',      e:'🎹', gen:(sr,d)=>genArp(sr,d,[1047,1175,1319,1047])},
+  // 30 more tunes (short descriptions for space)
+  ...[
+    ['Banjo Bluegrass','🪕',[293,329,392,440]],
+    ['Mandolin Roll','🪕',[659,698,784,659]],
+    ['Ukulele Chop','🪕',[392,494,587,392]],
+    ['Lute Renaissance','🪕',[294,330,392,440]],
+    ['Glockenspiel B','🎵',[987,1047,1175,987]],
+    ['Xylophone Scale','🎵',[392,440,494,523,587]],
+    ['Balafon Groove','🎵',[523,587,659,523]],
+    ['Mbira Loop','🎵',[440,523,587,440]],
+    ['Hang Drum D','🥁',[293,349,392,440]],
+    ['Pan Flute C','🎵',[523,587,659,698]],
+    ['Ney Improvise','🎶',[440,494,523,494,440]],
+    ['Ocarina Moon','🎵',[523,587,523,494]],
+    ['Duduk Meditation','🎵',[293,329,349,293]],
+    ['Shehnai Call','🎵',[349,392,440,392]],
+    ['Sarangi Raga','🎻',[261,277,311,349]],
+    ['Rabab Phrase','🎵',[220,247,261,220]],
+    ['Berimbau Note','🎵',[220,247,220,196]],
+    ['Didgeridoo Drone','🎵',[55,55,58,55]],
+    ['Shamisen Koto','🪕',[587,659,698,587]],
+    ['Guqin Pluck','🎵',[196,220,247,196]],
+    ['Pipa Run','🎵',[659,698,784,659]],
+    ['Gayageum Slide','🎵',[392,440,392,349]],
+    ['Hammond Blues','🎵',[220,247,261,293]],
+    ['Church Chord','⛪',[261,329,392,523]],
+    ['Accordion Waltz','🪗',[261,329,392,261]],
+    ['Clavinet Funk','🎹',[329,349,392,329]],
+    ['Wurlitzer Soul','🎹',[293,329,392,440]],
+    ['Harpsichord Bach','🎹',[392,440,494,523]],
+    ['Pipe Fugue','⛪',[196,220,261,329]],
+    ['Synth Wave','🎛',[261,329,261,196]],
+  ].map(([n,e,freqs])=>({n,e,gen:(sr,d)=>genArp(sr,d,freqs)})),
+  // Final 40 tunes
+  ...[
+    ['Ambient Ocean','🎛',[110,131,165]],
+    ['Cinematic Swell','🎻',[196,220,261,329]],
+    ['Epic Brass Rise','🎺',[131,165,196,261]],
+    ['Acoustic Dawn','🎸',[220,261,329,440]],
+    ['Piano Nocturne','🎹',[261,329,392,523]],
+    ['Modal Jazz','🎷',[277,311,370,415]],
+    ['Blues Lick','🎸',[220,233,247,220]],
+    ['Reggae Skank','🎸',[261,329,261,0]],
+    ['Bossa Nova','🎵',[220,261,311,370]],
+    ['Flamenco Riff','🎸',[220,247,261,220]],
+    ['Irish Jig','🎵',[392,440,494,523]],
+    ['Scottish Reel','🎵',[440,494,523,440]],
+    ['Tango Phrase','🎹',[220,261,311,349]],
+    ['Waltz in D','🎹',[293,370,440,293]],
+    ['Polka Theme','🪗',[392,440,392,349]],
+    ['Gamelan Bell','🎵',[415,466,523,415]],
+    ['Thumb Groove','🎵',[330,392,330,294]],
+    ['Afrobeat Line','🎵',[220,261,293,220]],
+    ['Cumbia Bass','🎸',[147,165,196,147]],
+    ['Salsa Horn','🎺',[392,440,494,392]],
+    ['Gospel Chord','🎹',[261,329,392,440]],
+    ['Motown Bass','🎸',[165,196,220,165]],
+    ['RnB Keys','🎹',[277,349,415,277]],
+    ['Hip-hop Keys','🎹',[233,277,311,233]],
+    ['Lo-fi Chord','🎹',[220,277,330,220]],
+    ['Trap Melody','🎛',[311,370,415,311]],
+    ['Future Bass','🎛',[261,329,415,261]],
+    ['EDM Lead','🎛',[523,587,659,523]],
+    ['Chillwave Pad','🎛',[220,261,329,440]],
+    ['Indie Guitar','🎸',[196,247,294,370]],
+    ['Folk Whistle','🎶',[523,587,659,784]],
+    ['Country Twang','🪕',[220,247,293,220]],
+    ['Pop Hook','🎵',[392,440,494,523]],
+    ['Ballad Lead','🎵',[329,392,440,329]],
+    ['Power Anthem','🎸',[196,261,329,196]],
+    ['Smooth Jazz 2','🎷',[311,370,415,466]],
+    ['Nu-jazz Vibe','🎛',[293,349,440,293]],
+    ['Deep House Key','🎛',[220,261,311,220]],
+    ['Techno Stab','🎛',[261,311,261,220]],
+    ['Drum&Bass Arp','🎛',[440,523,587,440]],
+  ].map(([n,e,freqs])=>({n,e,gen:(sr,d)=>genArp(sr,d,freqs)})),
+];
+
+/* ─── 200 Beat entries — 25 categories, 8 beats each ────────── */
+const BEAT_CATEGORIES=[
+  {cat:'808 Trap',    beats:['Trap Banger','Trap Hi Roll','808 Drop','Trap Snare Pattern','808 Sub Roll','Trap Fill','808 Bounce','Trap Swing']},
+  {cat:'909 Club',    beats:['909 Kick Drive','909 Snare Pop','909 Open Hat','909 Clap Roll','909 4×4','909 Shuffle','909 Breakdown','909 Build']},
+  {cat:'Acoustic Kit',beats:['Live Kick Snare','Brushed Ride','Jazz Swing','Rock Anthem','Half-time Snare','Acoustic Shuffle','Cross-stick Groove','Ghost Note Funk']},
+  {cat:'Boom Bap',    beats:['Boom Bap Classic','Dusty SP-1200','MPC3000 Chop','Boom Bap Swing','90s Hip-Hop','Break Chop','Head Nod','Boom Bap Slow']},
+  {cat:'Reggaeton',   beats:['Dembow Pattern','Reggaeton Fast','Perreo Beat','Dembow Half','Latin Swing','Reggaeton Breaks','Kick Roll Lat','Trapeton Mix']},
+  {cat:'Dancehall',   beats:['Riddim One Drop','Dancehall Steppers','Rubadub Beat','Soca Pattern','Kette Drum','Nyahbinghi','Rocksteady','Ska Upstroke']},
+  {cat:'Afrobeats',   beats:['Afropop Groove','Afro Hi-Hat','Azonto Pattern','Naija Bounce','Afro Clave','Highlife Groove','Fuji Pattern','Amapiano Stomp']},
+  {cat:'House',       beats:['Deep 4×4','Chicago Jack','Funky House','Tech House Groove','Tribal House','Nu Disco Beat','Soulful House','House Shuffle']},
+  {cat:'Techno',      beats:['Industrial Kick','Berlin Techno','Acid Pattern','Techno Rolls','Dark Techno','Minimal Beat','Hard Techno','Detroit Techno']},
+  {cat:'Drum & Bass', beats:['Amen Break','Neurofunk','Liquid Step','Jump-Up Beat','D&B Jungle','Reese Groove','Half-Step DnB','Drumfunk Roll']},
+  {cat:'Jungle',      beats:['Breakbeat Classic','Ragga Jungle','Hard Jungle','Two-step Jungle','Rudeboy Break','Original Jungle','Jump-Up Jungle','Jungle Swing']},
+  {cat:'UK Garage',   beats:['2-step Garage','UK Funky','Grime Beat','UK Drill','Speed Garage','Bassline House','4×4 Garage','Sub-low Groove']},
+  {cat:'Latin',       beats:['Salsa Clave','Cumbia Groove','Bossa Nova','Samba Pattern','Mambo Beat','Cha-Cha Rhythm','Merengue Drive','Bachata Beat']},
+  {cat:'Jazz',        beats:['Jazz Swing 1','Jazz Shuffle','Waltz Jazz','Brushes Ballad','Bebop Pattern','Cool Jazz','Latin Jazz','Jazz Fusion']},
+  {cat:'Funk',        beats:['Classic Funk','Clyde Stubble','James Brown Imit.','Funk 16ths','Soul Groove','P-Funk Pattern','New Orleans Second Line','Funk Shuffle']},
+  {cat:'Gospel',      beats:['Gospel Praise','Church Swing','Slow Gospel','Gospel Groove','Choir Clap','Holy Poly Rhythm','Revival Beat','Gospel March']},
+  {cat:'Rock',        beats:['Rock Anthem','Power Drive','Blues Rock','Classic Rock','Stadium Fill','Hard Rock Swing','Arena Rock','Punk 8th']},
+  {cat:'Metal',       beats:['Double Kick Run','Blast Beat','Metal Groove','Thrash Pattern','Breakdown Fill','Half-time Metal','Nu-Metal Drop','Death Metal 32nd']},
+  {cat:'Electronic',  beats:['Glitch Hop','IDM Polyrhythm','Wonky Groove','Electronica','Breakcore Snap','Ambient Beat','Post-punk Beat','Cinematic Hit']},
+  {cat:'World',       beats:['Djembe Circle','Tabla Pattern','Taiko Strike','Cajon Groove','Darbuka Roll','Pandeiro Samba','Dhol Pattern','Bodhran Celtic']},
+  {cat:'Reggae',      beats:['One Drop Classic','Rockers Rhythm','Steppers Pattern','Nyabinghi Two','Skank Beat','Dub Pattern','Roots Reggae','Studio One']},
+  {cat:'Pop',         beats:['Pop Ballad','Pop Anthem','Synth Pop Beat','Indie Pop','Power Pop','Pop Drop','Radio Pop','Pop R&B Cross']},
+  {cat:'R&B/Neo Soul',beats:['Neo Soul Groove','RnB Pocket','Silk Groove','Bounce Beat','Modern RnB','Trap Soul','Alternative RnB','Dilla Influence']},
+  {cat:'Hip-Hop 2020s',beats:['Rage Beat','Jersey Club','Pluggnb Pattern','Phonk Drift','SoundCloud Beat','Hyperpop Drum','Alt Rap Groove','Dark Trap']},
+  {cat:'Experimental',beats:['Odd Meter 5/4','7/8 Groove','Polyrhythm Layer','Metric Mod','Microrhythm','Free Jazz Hit','Math Rock Beat','Noise Beat']},
+];
+
+/* ── Waveform generators for synthetic samples ────────────── */
+function genMelody(sr,d,freqs,stepT=0.3){
+  const len=Math.ceil(sr*d);const b=new Float32Array(len);
+  freqs.forEach((f,idx)=>{
+    const start=Math.floor(idx*stepT*sr);const end=Math.min(start+Math.floor(stepT*sr*0.9),len);
+    for(let i=start;i<end;i++){
+      const t=(i-start)/sr;const env=Math.exp(-3*t/(stepT*0.9));
+      b[i]+=Math.sin(2*Math.PI*f*t)*env*.3;
+    }
+  });
+  return b;
+}
+function genPad(sr,d,freqs){
+  const len=Math.ceil(sr*d);const b=new Float32Array(len);
+  freqs.forEach(f=>{
+    for(let i=0;i<len;i++){
+      const t=i/sr;const env=Math.min(t/0.3,1)*Math.exp(-0.3*(t/d));
+      b[i]+=Math.sin(2*Math.PI*f*t)*env*.15;
+    }
+  });
+  return b;
+}
+function genArp(sr,d,freqs){
+  const stepT=d/freqs.length;return genMelody(sr,d,freqs,stepT);
+}
+function genChord(sr,d,freqs){
+  const len=Math.ceil(sr*d);const b=new Float32Array(len);
+  freqs.forEach(f=>{
+    for(let i=0;i<len;i++){
+      const t=i/sr;const env=Math.exp(-0.8*t)*0.2;
+      b[i]+=Math.sin(2*Math.PI*f*t)*env;
+    }
+  });
+  return b;
+}
+function genViolin(sr,d){
+  const len=Math.ceil(sr*d);const b=new Float32Array(len);
+  const f=440;
+  for(let i=0;i<len;i++){
+    const t=i/sr;const vib=Math.sin(2*Math.PI*5*t)*0.01;
+    const env=Math.min(t/0.15,1)*(1-t/d);
+    b[i]=(Math.sin(2*Math.PI*(f+f*vib)*t)+Math.sin(2*Math.PI*f*2*(1+vib)*t)*0.3)*env*.25;
+  }
+  return b;
+}
+function genFunk(sr,d){
+  const len=Math.ceil(sr*d);const b=new Float32Array(len);
+  const steps=[0,.25,.5,.625,.75];const f=329;
+  steps.forEach(s=>{
+    const st=Math.floor(s*sr);const en=Math.min(st+Math.floor(.12*sr),len);
+    for(let i=st;i<en;i++){const t=(i-st)/sr;b[i]+=Math.sin(2*Math.PI*f*t)*Math.exp(-12*t)*.4;}
+  });
+  return b;
+}
+function genRise(sr,d){
+  const len=Math.ceil(sr*d);const b=new Float32Array(len);
+  for(let i=0;i<len;i++){
+    const t=i/sr;const f=196+200*(t/d);
+    b[i]=Math.sin(2*Math.PI*f*t)*(t/d)*.35;
+  }
+  return b;
+}
+function genBeat(sr,d,kickFreq=80,snareOff=.5){
+  /* Generates a 2-bar drum pattern: kick on beats 1&3, snare on 2&4, hi-hat every 8th */
+  const len=Math.ceil(sr*d);const b=new Float32Array(len);
+  const beat=d/8; // 8 eighth notes per 2 bars
+  for(let i=0;i<8;i++){
+    const st=Math.floor(i*beat*sr);
+    // Kick on 0,4 (downbeats)
+    if(i%4===0){
+      const end=Math.min(st+Math.floor(.2*sr),len);
+      for(let j=st;j<end;j++){const t=(j-st)/sr;b[j]+=Math.sin(2*Math.PI*kickFreq*t)*Math.exp(-8*t)*.8;}
+    }
+    // Snare on 2,6
+    if(i%4===2){
+      const end=Math.min(st+Math.floor(.15*sr),len);
+      for(let j=st;j<end;j++){const t=(j-st)/sr;b[j]+=((Math.random()*2-1)*0.5+Math.sin(2*Math.PI*200*t))*Math.exp(-14*t)*.5;}
+    }
+    // Hi-hat every 8th
+    const end2=Math.min(st+Math.floor(.05*sr),len);
+    for(let j=st;j<end2;j++){const t=(j-st)/sr;b[j]+=(Math.random()*2-1)*Math.exp(-30*t)*.25;}
+  }
+  return b;
+}
+
+function makeBuf(ac,raw){
+  const buf=ac.createBuffer(1,raw.length,ac.sampleRate);
+  const ch=buf.getChannelData(0);
+  raw.forEach((v,j)=>ch[j]=Math.max(-1,Math.min(1,v)));
+  return buf;
+}
+
+function populateSamples(){
+  const list=document.getElementById('sample-lib');
+  list.innerHTML='';
+
+  // Add 100 melodic sample tunes
+  TUNE_SAMPLES.forEach((s,i)=>{
+    const d=document.createElement('div');
+    d.className='sb-item';d.dataset.lib='tunes';d.dataset.name=s.n.toLowerCase();
+    d.innerHTML=`<span class="sb-ico">${s.e}</span><span class="sb-nm">${s.n}</span><button class="sb-use" onclick="addTuneSample(${i})">+Add</button>`;
+    list.appendChild(d);
+  });
+
+  // Add 200 beat patterns (25 categories × 8 each)
+  BEAT_CATEGORIES.forEach(cat=>{
+    cat.beats.forEach((beatName,bi)=>{
+      const d=document.createElement('div');
+      d.className='sb-item';d.dataset.lib='beats';d.dataset.name=(cat.cat+' '+beatName).toLowerCase();
+      d.style.display='none'; // hidden by default (tunes mode)
+      d.innerHTML=`<span class="sb-ico">🥁</span><span class="sb-nm">${cat.cat}: ${beatName}</span><button class="sb-use" onclick="addBeatSample('${cat.cat} ${beatName}',${bi})">+Add</button>`;
+      list.appendChild(d);
+    });
+  });
+}
+
+function addTuneSample(i){
+  const s=TUNE_SAMPLES[i];
+  const ac=new AudioContext();const sr=ac.sampleRate;
+  const raw=s.gen(sr,2);const buf=makeBuf(ac,raw);
+  addClipFromBuf(buf,s.n);
+}
+
+function addBeatSample(name,variant){
+  /* Generates a beat using different kick frequencies per variant for variety */
+  const ac=new AudioContext();const sr=ac.sampleRate;
+  const kickFreqs=[80,70,90,60,85,75,65,95];
+  const raw=genBeat(sr,2,kickFreqs[variant%8]);
+  const buf=makeBuf(ac,raw);
+  addClipFromBuf(buf,name);
+}
+
+/* ============================================================
+   EXPORT — OfflineAudioContext renders all tracks to WAV
+   ============================================================ */
+function openExp(){document.getElementById('exp-ovl').classList.remove('hide');}
+function closeExp(){
+  document.getElementById('exp-ovl').classList.add('hide');
+  document.getElementById('exp-opts').classList.remove('hide');
+  document.getElementById('exp-prog').classList.add('hide');
+  document.getElementById('exp-fill').style.width='0%';
+}
+async function doExport(){
+  const daw=S.daw;
+  if(!daw.clips.length){notify('No clips to export.','err');closeExp();return;}
+  document.getElementById('exp-opts').classList.add('hide');
+  document.getElementById('exp-prog').classList.remove('hide');
+  const fill=document.getElementById('exp-fill');
+  const det=document.getElementById('exp-det');
+  fill.style.width='10%';det.textContent='Calculating duration...';
+  let maxEnd=0;
+  daw.clips.forEach(c=>{const e=(c.startPx+c.widthPx)/daw.pps;if(e>maxEnd)maxEnd=e;});
+  maxEnd=Math.min(maxEnd+1,120);
+  fill.style.width='30%';det.textContent='Offline render: '+maxEnd.toFixed(1)+'s';
+  try{
+    const sr=44100;
+    const oac=new OfflineAudioContext(2,Math.ceil(sr*maxEnd),sr);
+    const anySolo=daw.tracks.some(t=>t.solo);
+    let n=0;
+    daw.clips.forEach(c=>{
+      if(!c.buf) return;
+      const t=daw.tracks[c.trackIdx];
+      if(!t||t.muted||(anySolo&&!t.solo)) return;
+      const src=oac.createBufferSource();src.buffer=c.buf;src.playbackRate.value=c.speed||1;
+      const gn=oac.createGain();gn.gain.value=Tone.dbToGain(c.gain||0)*t.vol;
+      src.connect(gn);gn.connect(oac.destination);src.start(c.startPx/daw.pps);n++;
+    });
+    if(!n){notify('No audio data in clips.','err');closeExp();return;}
+    fill.style.width='60%';det.textContent='Rendering mix...';
+    const rb=await oac.startRendering();
+    fill.style.width='85%';det.textContent='Encoding WAV...';
+    const wav=toWAV(rb);
+    fill.style.width='100%';det.textContent='Downloading...';
+    await sleep(250);
+    const a=document.createElement('a');a.href=URL.createObjectURL(wav);
+    a.download='studio-omni-mix-'+Date.now()+'.wav';a.click();
+    closeExp();notify('Mix exported as WAV!','ok');
+  }catch(ex){closeExp();notify('Export error: '+ex.message,'err');}
+}
+
+/* 16-bit PCM WAV encoder — endian-correct DataView writes */
+function toWAV(buf){
+  const nc=buf.numberOfChannels,sr=buf.sampleRate,len=buf.length;
+  const ba=nc*2,br=sr*ba,ds=len*ba;
+  const ab=new ArrayBuffer(44+ds);const v=new DataView(ab);
+  const ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+  ws(0,'RIFF');v.setUint32(4,36+ds,true);ws(8,'WAVE');ws(12,'fmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,nc,true);
+  v.setUint32(24,sr,true);v.setUint32(28,br,true);v.setUint16(32,ba,true);
+  v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,ds,true);
+  let off=44;
+  for(let i=0;i<len;i++){
+    for(let c=0;c<nc;c++){
+      const s=Math.max(-1,Math.min(1,buf.getChannelData(c)[i]));
+      v.setInt16(off,s<0?s*0x8000:s*0x7FFF,true);off+=2;
+    }
+  }
+  return new Blob([ab],{type:'audio/wav'});
+}
+
+/* ============================================================
+   LOCALSTORAGE PERSISTENCE
+   Saves DAW track names, volumes, clip metadata (not AudioBuffers —
+   those can't be serialized; only metadata is persisted).
+   ============================================================ */
+function saveDAWState(){
+  try{
+    const st={
+      bpm:S.daw.bpm,
+      tracks:S.daw.tracks.map(t=>({name:t.name,vol:t.vol,muted:t.muted,solo:t.solo,color:t.color})),
+      clips:S.daw.clips.map(c=>({
+        trackIdx:c.trackIdx,startPx:c.startPx,widthPx:c.widthPx,
+        label:c.label,gain:c.gain||0,speed:c.speed||1
+        // Note: AudioBuffer is not serializable — clips will appear without audio on reload
+        // In production, IndexedDB + OPFS would be used to persist audio data
+      })),
+    };
+    localStorage.setItem('omni_daw',JSON.stringify(st));
+  }catch(e){}
+}
+
+function restoreDAWState(){
+  try{
+    const raw=localStorage.getItem('omni_daw');
+    if(!raw) return false;
+    const st=JSON.parse(raw);
+    if(st.bpm) S.daw.bpm=st.bpm;
+    if(st.tracks&&st.tracks.length){
+      const cols=['#00e5ff','#00ff88','#ffb300','#b47dff','#ff6b6b','#ff8c42','#ff3b3b','#e8a0bf'];
+      st.tracks.forEach((t,i)=>{
+        S.daw.tracks.push({
+          name:t.name||'Track '+(i+1),muted:t.muted||false,solo:t.solo||false,
+          vol:t.vol||0.8,color:t.color||cols[i%cols.length],
+          gain:new Tone.Volume(0).toDestination(),
+        });
+      });
+      if(st.clips){
+        st.clips.forEach(c=>{
+          S.daw.clips.push({...c,buf:null}); // buf is null until audio is re-added
+        });
+      }
+      document.getElementById('bpm-inp').value=S.daw.bpm;
+      renderTrkHdrs();renderTimeline();
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+
+/* ============================================================
+   LOADING OVERLAY
+   ============================================================ */
+function showLD(t,s){
+  document.getElementById('ld-title').textContent=t;
+  document.getElementById('ld-sub').textContent=s;
+  document.getElementById('ld-ovl').classList.remove('hide');setLD(0,'');
+}
+function setLD(p,d){
+  document.getElementById('ld-fill').style.width=p+'%';
+  if(d)document.getElementById('ld-det').textContent=d;
+}
+function hideLD(){document.getElementById('ld-ovl').classList.add('hide');}
+
+/* ============================================================
+   NOTIFICATIONS
+   ============================================================ */
+function notify(msg,type=''){
+  const w=document.getElementById('notifs');
+  const d=document.createElement('div');
+  d.className='notif '+(type||'');d.textContent=msg;
+  w.appendChild(d);
+  setTimeout(()=>{d.style.opacity='0';d.style.transition='opacity .4s';},2800);
+  setTimeout(()=>d.remove(),3200);
+}
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+/* ============================================================
+   BOOT — DOMContentLoaded
+   ============================================================ */
+document.addEventListener('DOMContentLoaded',()=>{
+  // Sync timeline scroll with track header scroll
+  document.getElementById('tl-scroll').addEventListener('scroll',function(){
+    document.getElementById('trk-hdrs').scrollTop=this.scrollTop;
+  });
+  // Rebuild timeline on window resize
+  window.addEventListener('resize',()=>{if(S.view==='daw')renderTimeline();});
+  // Keyboard shortcuts
+  document.addEventListener('keydown',e=>{
+    if(S.view==='daw'){
+      if(e.code==='Space'){e.preventDefault();dawToggle();}
+      if(e.code==='Home'||e.code==='KeyR')dawRewind();
+    }
+  });
+  // Initialize (but don't render — login first)
+  renderInsts();
+  initDAW();
+  populateSamples();
+  // Show login — never auto-redirect to dashboard
+  // (view-login is already active via HTML class)
+});
+</script>
+</body>
+</html>
